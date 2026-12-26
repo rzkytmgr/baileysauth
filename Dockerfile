@@ -14,7 +14,7 @@ RUN if [ -n "$COMPAT_PEERS" ]; then pnpm add -D $COMPAT_PEERS; fi
 COPY src/ src/
 COPY test/ test/
 COPY examples/ examples/
-COPY tsconfig.json tsdown.config.ts eslint.config.mjs .prettierrc.json .prettierignore .env.test ./
+COPY tsconfig.json tsdown.config.ts eslint.config.mjs .prettierrc.json .prettierignore ./
 
 RUN pnpm format:check
 RUN pnpm lint
