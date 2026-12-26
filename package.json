@@ -1,18 +1,89 @@
 {
   "name": "baileysauth",
-  "version": "2.0.0",
+  "version": "0.1.0",
   "description": "Multiple authentication method for Baileys socket Whatsapp bot library",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
-  "scripts": {
-    "build:tsc": "tsc --project tsconfig.json && resolve-tspaths",
-    "build:swc": "swc src -d dist --strip-leading-paths && resolve-tspaths",
-    "format": "dprint fmt --config dprint.json",
-    "husky:prepare": "husky install",
-    "lint": "eslint .",
-    "test": "sh -c 'tsx --env-file=.env.test --test test/*.test.ts'"
-  },
   "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./testing": {
+      "import": {
+        "types": "./dist/testing/index.d.mts",
+        "default": "./dist/testing/index.mjs"
+      },
+      "require": {
+        "types": "./dist/testing/index.d.cts",
+        "default": "./dist/testing/index.cjs"
+      }
+    },
+    "./sql": {
+      "import": {
+        "types": "./dist/sql/index.d.mts",
+        "default": "./dist/sql/index.mjs"
+      },
+      "require": {
+        "types": "./dist/sql/index.d.cts",
+        "default": "./dist/sql/index.cjs"
+      }
+    },
+    "./mysql": {
+      "import": {
+        "types": "./dist/mysql/index.d.mts",
+        "default": "./dist/mysql/index.mjs"
+      },
+      "require": {
+        "types": "./dist/mysql/index.d.cts",
+        "default": "./dist/mysql/index.cjs"
+      }
+    },
+    "./postgres": {
+      "import": {
+        "types": "./dist/postgres/index.d.mts",
+        "default": "./dist/postgres/index.mjs"
+      },
+      "require": {
+        "types": "./dist/postgres/index.d.cts",
+        "default": "./dist/postgres/index.cjs"
+      }
+    },
+    "./mongodb": {
+      "import": {
+        "types": "./dist/mongodb/index.d.mts",
+        "default": "./dist/mongodb/index.mjs"
+      },
+      "require": {
+        "types": "./dist/mongodb/index.d.cts",
+        "default": "./dist/mongodb/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist/"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "format": "dprint fmt --config dprint.json",
+    "format:check": "dprint check --config dprint.json",
+    "husky:prepare": "husky",
+    "lint": "eslint .",
+    "test": "node --import tsx --test \"test/unit/**/*.test.ts\"",
+    "test:package": "node --import tsx --test \"test/package/**/*.test.ts\"",
+    "test:integration": "node --env-file=.env.test --import tsx --test \"test/integration/**/*.test.ts\""
+  },
   "keywords": [
     "authentication",
     "automation",
@@ -24,48 +95,51 @@
     "name": "Rizky Aulia Tumangger",
     "url": "https://github.com/rzkytmgr"
   },
-  "files": [
-    "dist/"
-  ],
   "homepage": "https://github.com/rzkytmgr/baileysauth",
   "bugs": {
     "url": "https://github.com/rzkytmgr/baileysauth/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/rzkytmgr/baileysauth.git"
+    "url": "git+https://github.com/rzkytmgr/baileysauth.git"
   },
   "license": "MIT",
   "packageManager": "pnpm@10.14.0",
+  "engines": {
+    "node": ">=22.13"
+  },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
-    "@hapi/boom": "^10.0.1",
-    "@swc/cli": "^0.7.8",
-    "@swc/core": "^1.14.0",
-    "@types/node": "^24.2.0",
+    "@types/node": "^22.20.8",
     "@types/pg": "^8.15.5",
-    "@types/qrcode": "^1.5.5",
-    "baileys": "7.0.0-rc13",
+    "baileys": "7.3.1",
     "dprint": "^0.54.0",
     "eslint": "^9.32.0",
     "husky": "^9.1.7",
-    "qrcode": "^1.5.4",
-    "resolve-tspaths": "^0.8.23",
+    "mongodb": "^8.0.0",
+    "mysql2": "^3.27.0",
+    "pg": "^8.23.1",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.12",
     "tsx": "^4.20.3",
     "typescript": "^5.9.2",
     "typescript-eslint": "^8.39.0"
   },
-  "engines": {
-    "node": ">=22"
-  },
-  "dependencies": {
-    "protobufjs": "^7.5.6",
-    "libsignal": "^6.0.0",
-    "long": "^5.3.2"
-  },
   "peerDependencies": {
-    "mongodb": "^6.18.0",
+    "baileys": ">=7.2.0 <8",
+    "mongodb": "^6.18.0 || ^7.0.0 || ^8.0.0",
     "mysql2": "^3.14.3",
     "pg": "^8.16.3"
+  },
+  "peerDependenciesMeta": {
+    "mongodb": {
+      "optional": true
+    },
+    "mysql2": {
+      "optional": true
+    },
+    "pg": {
+      "optional": true
+    }
   }
 }

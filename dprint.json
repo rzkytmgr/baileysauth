@@ -34,7 +34,8 @@
   ],
   "includes": [
     "**/*.{mjs,cjs,js}",
-    "src/**/*.{ts}",
-    "test/**/*.{ts}"
+    "*.config.ts",
+    "src/**/*.ts",
+    "test/**/*.ts"
   ]
 }

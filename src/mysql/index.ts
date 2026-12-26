@@ -1,0 +1,109 @@
+import mysql2 from "mysql2/promise";
+import type {
+    Pool,
+    PoolConnection,
+    PoolOptions,
+} from "mysql2/promise";
+import { DEFAULT_STORE_NAME } from "../core/schema";
+import type { StorageAdapter } from "../core/types";
+import { validateIdentifier } from "../core/validate";
+import { createSqlAdapter } from "../sql/adapter";
+import {
+    resolveConnection,
+    type ConnectionSource,
+} from "../sql/connection";
+import type {
+    SqlAdapterOptions,
+    SqlDialect,
+    SqlExecutor,
+    SqlRow,
+} from "../sql/types";
+
+export type MySQLAdapterOptions = SqlAdapterOptions & ConnectionSource<Pool, PoolOptions>;
+
+const mysqlDialect: SqlDialect = {
+    name: "mysql",
+    maxParameters: 65535,
+    quoteIdentifier: (name) => `\`${name.replaceAll("`", "``")}\``,
+    placeholder: () => "?",
+    // VALUES() is deprecated since MySQL 8.0.20 but, unlike the row alias syntax, MariaDB supports it too.
+    upsert: (table, rows) =>
+        `INSERT INTO ${table} (session, type, id, value) VALUES ${
+            Array.from({ length: rows }, () => "(?, ?, ?, ?)").join(", ")
+        } ON DUPLICATE KEY UPDATE value = VALUES(value)`,
+    // utf8mb4_bin keeps ids that differ only in case (base64 app-state-sync-key ids) apart.
+    initialize: (executor, table) =>
+        executor.execute(
+            `CREATE TABLE IF NOT EXISTS ${table} (
+                session VARCHAR(128) NOT NULL,
+                type VARCHAR(32) NOT NULL,
+                id VARCHAR(512) NOT NULL,
+                value LONGTEXT NOT NULL,
+                PRIMARY KEY (session, type, id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin`,
+            [],
+        ),
+};
+
+// query() rather than execute(): every distinct placeholder count would otherwise become a
+// server-side prepared statement and could exhaust max_prepared_stmt_count.
+const connectionExecutor = (connection: Pool | PoolConnection): SqlExecutor => {
+    const executor: SqlExecutor = {
+        query: async <R extends SqlRow>(sql: string, params: readonly unknown[]) => {
+            const [rows] = await connection.query(sql, [...params]);
+            return rows as R[];
+        },
+        execute: async (sql, params) => {
+            await connection.query(sql, [...params]);
+        },
+        transaction: (work) => work(executor),
+        close: async () => undefined,
+    };
+    return executor;
+};
+
+const poolExecutor = (pool: Pool, owned: boolean): SqlExecutor => ({
+    ...connectionExecutor(pool),
+    transaction: async (work) => {
+        const connection = await pool.getConnection();
+        let broken = false;
+        try {
+            await connection.beginTransaction();
+            try {
+                const result = await work(connectionExecutor(connection));
+                await connection.commit();
+                return result;
+            } catch (error) {
+                await connection.rollback().catch(() => {
+                    broken = true;
+                });
+                throw error;
+            }
+        } finally {
+            if (broken) {
+                connection.destroy();
+            } else {
+                connection.release();
+            }
+        }
+    },
+    close: async () => {
+        if (owned) {
+            await pool.end();
+        }
+    },
+});
+
+export const mysql = (options: MySQLAdapterOptions): StorageAdapter => {
+    const table = validateIdentifier(options.table ?? DEFAULT_STORE_NAME, "table");
+    const source = resolveConnection<Pool, PoolOptions>("mysql", options);
+    let executor: SqlExecutor;
+    if (source.kind === "pool") {
+        executor = poolExecutor(source.pool, false);
+    } else if (source.kind === "connectionString") {
+        executor = poolExecutor(mysql2.createPool(source.value), true);
+    } else {
+        executor = poolExecutor(mysql2.createPool(source.value), true);
+    }
+    return createSqlAdapter(mysqlDialect, executor, { table });
+};

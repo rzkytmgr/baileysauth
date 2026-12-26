@@ -15,7 +15,7 @@ jobs:
         timeout-minutes: 8
         strategy:
             matrix:
-                node: [22, 24, 25]
+                node: [22, 24, 26]
 
         steps:
             - name: checkout repository
