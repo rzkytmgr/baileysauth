@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import mysql2 from "mysql2/promise";
 import type {
     Pool,
@@ -38,17 +39,30 @@ const mysqlDialect: SqlDialect = {
             Array.from({ length: rows }, () => "(?, ?, ?, ?)").join(", ")
         } ON DUPLICATE KEY UPDATE value = VALUES(value)`,
     // utf8mb4_bin keeps ids that differ only in case (base64 app-state-sync-key ids) apart.
+    // Concurrent CREATE TABLE IF NOT EXISTS on a new table can fail with a metadata-lock deadlock,
+    // so creation is serialized with a named lock (names are capped at 64 characters, hence the hash).
     initialize: (executor, table) =>
-        executor.execute(
-            `CREATE TABLE IF NOT EXISTS ${table} (
-                session VARCHAR(128) NOT NULL,
-                type VARCHAR(32) NOT NULL,
-                id VARCHAR(512) NOT NULL,
-                value LONGTEXT NOT NULL,
-                PRIMARY KEY (session, type, id)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin`,
-            [],
-        ),
+        executor.transaction(async (tx) => {
+            const lock = `baileysauth:${createHash("sha1").update(table).digest("hex")}`;
+            const [acquired] = await tx.query<{ acquired: unknown; }>("SELECT GET_LOCK(?, 30) AS acquired", [lock]);
+            if (Number(acquired?.acquired) !== 1) {
+                throw new Error(`Timed out waiting for the lock that creates ${table}`);
+            }
+            try {
+                await tx.execute(
+                    `CREATE TABLE IF NOT EXISTS ${table} (
+                        session VARCHAR(128) NOT NULL,
+                        type VARCHAR(32) NOT NULL,
+                        id VARCHAR(512) NOT NULL,
+                        value LONGTEXT NOT NULL,
+                        PRIMARY KEY (session, type, id)
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin`,
+                    [],
+                );
+            } finally {
+                await tx.query("SELECT RELEASE_LOCK(?)", [lock]);
+            }
+        }),
 };
 
 // query() rather than execute(): every distinct placeholder count would otherwise become a

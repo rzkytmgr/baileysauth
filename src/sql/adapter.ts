@@ -131,12 +131,25 @@ export const createSqlAdapter = (
         init: async () => {
             assertOpen();
             await dialect.initialize(executor, table);
-            const version = await readVersion();
+            let version = await readVersion();
             if (version === undefined) {
-                await upsertRows(executor, VERSION_RECORD.session, [
-                    { type: VERSION_RECORD.type as RecordType, id: VERSION_RECORD.id, value: String(SCHEMA_VERSION) },
-                ]);
-                return;
+                try {
+                    await upsertRows(executor, VERSION_RECORD.session, [
+                        {
+                            type: VERSION_RECORD.type as RecordType,
+                            id: VERSION_RECORD.id,
+                            value: String(SCHEMA_VERSION),
+                        },
+                    ]);
+                    return;
+                } catch (error) {
+                    // Concurrent first inits can collide on this row (InnoDB reports a deadlock);
+                    // the init that won has written it by then.
+                    version = await readVersion();
+                    if (version === undefined) {
+                        throw error;
+                    }
+                }
             }
             if (!Number.isInteger(version) || version > SCHEMA_VERSION) {
                 throw new BaileysAuthError(

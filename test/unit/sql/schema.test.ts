@@ -76,6 +76,35 @@ describe("sql schema", () => {
         );
     });
 
+    it("accepts the version row another adapter wrote while its own insert failed", async () => {
+        const db = openSqlite();
+        const executor = sqliteExecutor(db);
+        const execute = executor.execute;
+        executor.execute = async (sql, params) => {
+            if (sql.startsWith("INSERT")) {
+                db.exec(`INSERT INTO "baileys_auth" VALUES ('', 'meta', 'schema_version', '1')`);
+                throw new Error("deadlock found when trying to get lock");
+            }
+            await execute(sql, params);
+        };
+
+        await createSqlAdapter(sqliteDialect, executor).init();
+        assert.equal(versionRow(db).length, 1);
+    });
+
+    it("rethrows a failed version insert when no adapter wrote the row", async () => {
+        const executor = sqliteExecutor(openSqlite());
+        const execute = executor.execute;
+        executor.execute = async (sql, params) => {
+            if (sql.startsWith("INSERT")) {
+                throw new Error("disk full");
+            }
+            await execute(sql, params);
+        };
+
+        await assert.rejects(createSqlAdapter(sqliteDialect, executor).init(), /disk full/);
+    });
+
     it("rolls a write back entirely when one statement fails", async () => {
         const db = openSqlite();
         const executor = sqliteExecutor(db);
