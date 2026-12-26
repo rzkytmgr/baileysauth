@@ -95,5 +95,5 @@ jobs:
             flags=()
             if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
             gh release create "$GITHUB_REF_NAME" "$TARBALL" "$TARBALL.sha256" \
-              --title "$GITHUB_REF_NAME" --notes-file release-notes.md --verify-tag "${flags[@]}"
+              --title "$GITHUB_REF_NAME-$(git rev-parse HEAD | cut -c1-6)" --notes-file release-notes.md --verify-tag "${flags[@]}"
           fi
