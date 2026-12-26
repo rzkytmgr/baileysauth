@@ -9,3 +9,7 @@ dist
 
 # session directory
 .session
+
+# docs build output
+docs/.vitepress/cache
+docs/.vitepress/dist

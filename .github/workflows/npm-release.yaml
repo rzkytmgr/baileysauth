@@ -1,40 +1,61 @@
 name: release package
 
 on:
-    push:
-        tags:
-            - 'v*'
+  push:
+    tags:
+      - "v*"
 
 permissions:
-    contents: read
-    id-token: write
+  contents: read
 
 jobs:
-    release:
-        runs-on: ubuntu-latest
-        
-        steps:
-            - name: checkout repository
-              uses: actions/checkout@v4
-            
-            - name: setup nodejs
-              uses: actions/setup-node@v4
-              with:
-                node-version: '22'
-                registry-url: 'https://registry.npmjs.org/'
-            
-            - name: setup pnpm
-              uses: pnpm/action-setup@v4
-              with:
-                version: 10.14.0
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
 
-            - name: clean install
-              run: pnpm install --frozen-lockfile
+      - name: tag matches package version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
 
-            - name: build package
-              run: pnpm build:swc && pnpm build:tsc
+  ci:
+    needs: verify
+    uses: ./.github/workflows/ci.yaml
 
-            - name: publish package
-              run: pnpm publish --provenance --no-git-checks
-              env:
-                NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+
+      - name: setup nodejs
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org/"
+
+      - name: setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.14.0
+
+      - name: clean install
+        run: pnpm install --frozen-lockfile
+
+      - name: build package
+        run: pnpm build
+
+      - name: publish package
+        run: pnpm publish --provenance --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

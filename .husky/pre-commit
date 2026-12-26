@@ -1,5 +1,0 @@
-#!/bin/sh
-pnpm format
-pnpm lint
-sh test.sh
-pnpm build:swc && pnpm build:tsc

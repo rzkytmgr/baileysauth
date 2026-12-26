@@ -3,15 +3,22 @@ FROM node:${NODE_VERSION}
 
 WORKDIR /app
 
+RUN npm i -g pnpm@10.14.0
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+
+ARG COMPAT_PEERS=""
+RUN if [ -n "$COMPAT_PEERS" ]; then pnpm add -D $COMPAT_PEERS; fi
+
 COPY src/ src/
 COPY test/ test/
-COPY *.yaml *.mjs *.json .env.test .
+COPY examples/ examples/
+COPY tsconfig.json tsdown.config.ts eslint.config.mjs .prettierrc.json .prettierignore ./
 
-RUN echo 'container building'
-RUN npm i -g pnpm@10.14.0
-RUN pnpm i
-RUN pnpm format
+RUN pnpm format:check
 RUN pnpm lint
-RUN pnpm build:swc && pnpm build:tsc
+RUN pnpm typecheck
+RUN pnpm build
 
-CMD ["pnpm", "test"]
+CMD ["sh", "-c", "pnpm test && pnpm test:package && pnpm test:integration"]

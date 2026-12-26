@@ -1,0 +1,44 @@
+:root {
+    --vp-c-bg: #f5f5f5;
+    --vp-c-bg-alt: #f1f1f0;
+    --vp-c-bg-soft: #f1f1f0;
+    --vp-c-bg-elv: #fafafa;
+
+    --vp-c-border: #c8c8c5;
+    --vp-c-divider: #e2e2e0;
+    --vp-c-gutter: #e2e2e0;
+
+    /* Darker than the default so muted text keeps its contrast on the grey background. */
+    --vp-c-text-3: #808085;
+
+    --vp-custom-block-info-bg: var(--vp-c-bg-soft);
+
+    /* Baileys green (#0bd09f); links and text use a darker shade of the same hue to stay readable. */
+    --vp-c-brand-1: #067459;
+    --vp-c-brand-2: #066b51;
+    --vp-c-brand-3: #0bd09f;
+    --vp-c-brand-soft: rgba(11, 208, 159, 0.14);
+
+    --vp-button-brand-text: #121212;
+    --vp-button-brand-hover-text: #121212;
+    --vp-button-brand-active-text: #121212;
+    --vp-button-brand-bg: #0bd09f;
+    --vp-button-brand-hover-bg: #2fdcae;
+    --vp-button-brand-active-bg: #09b88c;
+}
+
+.dark {
+    --vp-c-bg: #121212;
+    --vp-c-bg-alt: #191919;
+    --vp-c-bg-soft: #191919;
+    --vp-c-bg-elv: #202020;
+
+    --vp-c-border: #3a3a3a;
+    --vp-c-divider: #262626;
+    --vp-c-gutter: #262626;
+
+    --vp-c-brand-1: #0bd09f;
+    --vp-c-brand-2: #3ee0b5;
+    --vp-c-brand-3: #0bd09f;
+    --vp-c-brand-soft: rgba(11, 208, 159, 0.16);
+}

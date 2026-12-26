@@ -1,7 +1,5 @@
 onlyBuiltDependencies:
-  - '@swc/core'
   - baileys
-  - dprint
   - esbuild
   - protobufjs
   - sharp
