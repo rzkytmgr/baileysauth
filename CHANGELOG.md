@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-27
 
 A rewrite of baileysauth for Baileys 7. Versioning restarts at 0.1.0; see the [migration guide](https://rzkytmgr.github.io/baileysauth/migration) to upgrade from 1.x or 2.x.
 
