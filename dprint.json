@@ -36,6 +36,8 @@
     "**/*.{mjs,cjs,js}",
     "*.config.ts",
     "src/**/*.ts",
-    "test/**/*.ts"
+    "test/**/*.ts",
+    "examples/**/*.ts",
+    "docs/.vitepress/*.mts"
   ]
 }

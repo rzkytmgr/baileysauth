@@ -13,6 +13,7 @@ RUN if [ -n "$COMPAT_PEERS" ]; then pnpm add -D $COMPAT_PEERS; fi
 
 COPY src/ src/
 COPY test/ test/
+COPY examples/ examples/
 COPY tsconfig.json tsdown.config.ts eslint.config.mjs dprint.json .env.test ./
 
 RUN pnpm format:check

@@ -7,105 +7,79 @@
   <img src="https://img.shields.io/github/v/release/rzkytmgr/baileysauth?label=baileysauth&labelColor=cdb34c&color=f2f5f4">
   <br>
   <img src="https://img.shields.io/npm/unpacked-size/baileysauth?label=size">
-  <img src="https://img.shields.io/github/actions/workflow/status/rzkytmgr/baileysauth/matrix-node-test.yaml">
+  <img src="https://img.shields.io/github/actions/workflow/status/rzkytmgr/baileysauth/ci.yaml">
   <img src="https://img.shields.io/npm/v/baileysauth?label=npm%20release">
   <img src="https://img.shields.io/npm/dw/baileysauth">
 </p>
 
 <hr>
 
-Lightweight package multiple session and multiple authentication methods for [Baileys](https://github.com/WhiskeySockets/Baileys) whatsapp socket library. Supporting SQL and NoSQL databases.
+Store the auth state of [Baileys](https://github.com/WhiskeySockets/Baileys) WhatsApp sockets in MySQL, PostgreSQL or MongoDB, or in any storage you write an adapter for. Many sessions share one table, and every key write is a single atomic batch.
 
-<details open>
-  <summary><b>Table of Contents</b></summary>
-  <ul>
-    <li>
-      <a href="#installation">Installation</a>
-    </li>
-    <li>
-      <a href="#how-to-use">How to use</a>
-    </li>
-    <li>
-      <a href="#example-usage">Example</a>
-    </li>
-  </ul>
-</details>
+> [!IMPORTANT]
+> 0.1.0 is a rewrite with a new API and a new table layout. Coming from baileysauth 1.x or 2.x? Read the [migration guide](https://rzkytmgr.github.io/baileysauth/migration).
 
+**Documentation: [rzkytmgr.github.io/baileysauth](https://rzkytmgr.github.io/baileysauth/)**
+
+## Requirements
+
+- Node.js 22.13 or newer
+- Baileys `>=7.2.0 <8`
+- ESM (`import`) or CommonJS (`require`)
 
 ## Installation
 
-This package relies on peer dependencies for database drivers.
-Make sure to install the appropriate driver for your preferred database.  
-Supported databases:
-- MySQL – requires [`mysql2`](https://www.npmjs.com/package/mysql2)
-- PostgreSQL – requires [`pg`](https://www.npmjs.com/package/pg)
-- MongoDB – requires [`mongodb`](https://www.npmjs.com/package/mongodb)
-
-### Example Installation
+Install baileysauth with the driver of your database:
 
 ```bash
-# Using MySQL
+# MySQL or MariaDB
 npm install baileysauth mysql2
 
-# Using PostgreSQL
+# PostgreSQL
 npm install baileysauth pg
 
-# Using MongoDB
+# MongoDB
 npm install baileysauth mongodb
 ```
-After packages installation, now you can import the `useBaileysAuthState` function to your code
+
+## Quick start
+
 ```typescript
-import useBaileysAuthState from 'baileysauth';
+import makeWASocket from "baileys";
+import { useAuthState } from "baileysauth";
+import { postgres } from "baileysauth/postgres";
+
+const adapter = postgres({ connectionString: process.env.DATABASE_URL! });
+const { state, saveCreds } = await useAuthState(adapter, { session: "my-bot" });
+
+const sock = makeWASocket({ auth: state });
+sock.ev.on("creds.update", saveCreds);
 ```
 
-## How to Use
+The table is created on first use. The [documentation](https://rzkytmgr.github.io/baileysauth/) covers every adapter, the API and errors, and the [examples](https://github.com/rzkytmgr/baileysauth/tree/master/examples) directory has complete bots.
 
-This package provides two ways to connect to your database using a connection string or using a connection options object,
-### Using a Connection String
-You can establish a connection by passing a valid connection string directly:
-```typescript
-const { saveCreds, state } = await useBaileysAuthState(
-  "mysql://<username>:<password>@localhost:3306/mydatabase"
-);
+## Documentation
+
+- [Getting started](https://rzkytmgr.github.io/baileysauth/guide/getting-started)
+- Adapters: [MySQL and MariaDB](https://rzkytmgr.github.io/baileysauth/adapters/mysql), [PostgreSQL](https://rzkytmgr.github.io/baileysauth/adapters/postgres), [MongoDB](https://rzkytmgr.github.io/baileysauth/adapters/mongodb), [Memory](https://rzkytmgr.github.io/baileysauth/adapters/memory)
+- [API reference](https://rzkytmgr.github.io/baileysauth/reference/api) and [errors](https://rzkytmgr.github.io/baileysauth/reference/errors)
+- [Writing your own adapter](https://rzkytmgr.github.io/baileysauth/advanced/custom-adapter)
+- [Migrating from 1.x or 2.x](https://rzkytmgr.github.io/baileysauth/migration)
+
+## Contributing
+
+Questions and issues are welcome in the [issue tracker](https://github.com/rzkytmgr/baileysauth/issues), and contributions as [pull requests](https://github.com/rzkytmgr/baileysauth/pulls).
+
+```bash
+pnpm install
+pnpm format:check && pnpm lint && pnpm typecheck
+pnpm build
+pnpm test           # unit tests
+pnpm test:package   # tests against the built and packed package
+pnpm docs:dev       # documentation site on localhost
+docker compose up --abort-on-container-exit --exit-code-from app --build app   # integration tests on real databases
 ```
-> [!NOTE]
-> Since the release of version `v1.2.0` baileysauth has supported custom table name and session name for connection string connect method. Please check the [example](https://github.com/rzkytmgr/baileysauth/tree/master/example) directory to see how to customize it.
 
-### Using Connection Options
-
-Alternatively, you can use an options object for more flexibility. This method allows you to specify the database driver explicitly using the dialect property and pass driver-specific options through the args property.
-```typescript
-const { saveCreds, wipeCreds, state } = await useBaileysAuthState({
-  dialect: "mysql", // allowed values: mysql, pg, mongodb
-  database: MYSQL_DATABASE,
-  host: MYSQL_HOST,
-  user: MYSQL_USER,
-  password: MYSQL_PASSWORD,
-  port: MYSQL_PORT,
-  session: APP_SESSION,
-  table: APP_STORE,
-  // Driver-specific options (optional)
-  args: {
-    // For MySQL (mysql2)
-    connectionLimit: 10,
-    ssl: { rejectUnauthorized: false },
-  },
-});
-```
-> [!NOTE]
-> The args property should contain valid options specific to the selected dialect. Refer connection options below based on your dialect,
-> - MySQL – [`ConnectionOptionsBase`](https://github.com/rzkytmgr/baileysauth/blob/master/src/Types/index.ts#L29) and [`ConnectionOptions`](https://github.com/sidorares/node-mysql2/blob/master/typings/mysql/lib/Connection.d.ts#L82-L338)
-> - PostgreSQL – [`ConnectionOptionsBase`](https://github.com/rzkytmgr/baileysauth/blob/master/src/Types/index.ts#L29) and [`ClientConfig`](https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/types/pg/index.d.ts#L12-L33)
-> - MongoDB – [`MongoDBConnectionOptions`](https://github.com/rzkytmgr/baileysauth/blob/master/src/Types/index.ts#L42) and [`MongoClientOptions`](https://github.com/mongodb/node-mongodb-native/blob/main/src/mongo_client.ts#L141-L318)
-
-If you are still confused, please ask by [creating an issue](https://github.com/rzkytmgr/baileysauth/issues).
-
-## Example Usage
-
-For usage examples, you can refer to the example directory. [Check it out!](https://github.com/rzkytmgr/baileysauth/tree/master/example)
-
-## 🧩 Contributing
-If you have any question or you have an issue when trying to use the package feel free to [create an issue](https://github.com/rzkytmgr/baileysauth/issues) or [make a pull request](https://github.com/rzkytmgr/baileysauth/pulls) to contribute.
+Commit subjects follow `action(domain): message`, for example `feat(postgres): add schema option`.
 
 ---
-<sub>Made with ❤️ by <a href="https://github.com/rzkytmgr">Rizky Aulia Tumangger</a> - Copyright All Rights Reserved © 2025</sub>

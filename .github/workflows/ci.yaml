@@ -80,6 +80,10 @@ jobs:
             - name: package tests
               run: pnpm test:package
 
+            - name: docs build
+              if: matrix.node == '24'
+              run: pnpm docs:build
+
     integration:
         runs-on: ubuntu-24.04
         timeout-minutes: 15

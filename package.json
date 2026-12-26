@@ -1,7 +1,7 @@
 {
   "name": "baileysauth",
   "version": "0.1.0",
-  "description": "Multiple authentication method for Baileys socket Whatsapp bot library",
+  "description": "Store Baileys WhatsApp auth state in MySQL, PostgreSQL, MongoDB or your own storage",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
@@ -92,20 +92,30 @@
     "test": "node --import tsx --test \"test/unit/**/*.test.ts\"",
     "test:coverage": "node --import tsx --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-exclude=\"src/mysql/**\" --test-coverage-exclude=\"src/postgres/**\" --test-coverage-exclude=\"src/mongodb/**\" --test-coverage-lines=98 --test-coverage-branches=95 --test-coverage-functions=98 \"test/unit/**/*.test.ts\"",
     "test:package": "node --import tsx --test \"test/package/**/*.test.ts\"",
-    "test:integration": "node --env-file=.env.test --import tsx --test --test-timeout=120000 --test-force-exit \"test/integration/**/*.test.ts\""
+    "test:integration": "node --env-file=.env.test --import tsx --test --test-timeout=120000 --test-force-exit \"test/integration/**/*.test.ts\"",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
   },
   "keywords": [
-    "authentication",
-    "automation",
     "baileys",
     "whatsapp",
-    "bot"
+    "auth",
+    "authentication",
+    "session",
+    "bot",
+    "automation",
+    "mysql",
+    "mariadb",
+    "postgres",
+    "postgresql",
+    "mongodb"
   ],
   "author": {
     "name": "Rizky Aulia Tumangger",
     "url": "https://github.com/rzkytmgr"
   },
-  "homepage": "https://github.com/rzkytmgr/baileysauth",
+  "homepage": "https://rzkytmgr.github.io/baileysauth/",
   "bugs": {
     "url": "https://github.com/rzkytmgr/baileysauth/issues"
   },
@@ -133,7 +143,8 @@
     "tsdown": "^0.23.12",
     "tsx": "^4.20.3",
     "typescript": "^5.9.2",
-    "typescript-eslint": "^8.39.0"
+    "typescript-eslint": "^8.39.0",
+    "vitepress": "^1.6.4"
   },
   "peerDependencies": {
     "baileys": ">=7.2.0 <8",

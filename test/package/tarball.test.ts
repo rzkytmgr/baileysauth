@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
+    cpSync,
     mkdirSync,
     mkdtempSync,
     rmSync,
@@ -97,6 +98,30 @@ export const report: Promise<MigrationReport> = migrateLegacy({ from: mysqlLegac
 useAuthState(adapter, {});
 `;
 
+    const typecheck = (directory: string, module: "node16" | "preserve", include: string[]) => {
+        writeFileSync(
+            join(directory, "tsconfig.json"),
+            JSON.stringify({
+                compilerOptions: {
+                    module,
+                    moduleResolution: module === "preserve" ? "bundler" : "node16",
+                    target: "es2022",
+                    strict: true,
+                    noEmit: true,
+                    skipLibCheck: true,
+                    types: ["node"],
+                    typeRoots: [join(consumer, "node_modules", "@types")],
+                },
+                include,
+            }),
+        );
+        try {
+            run(process.execPath, [join(root, "node_modules", "typescript", "bin", "tsc"), "-p", directory]);
+        } catch (error) {
+            assert.fail(String((error as { stdout?: string; }).stdout ?? error));
+        }
+    };
+
     for (
         const [name, module, extension] of [
             ["node16 ESM", "node16", "mts"],
@@ -108,27 +133,14 @@ useAuthState(adapter, {});
             const directory = join(consumer, `types-${extension}`);
             mkdirSync(directory, { recursive: true });
             writeFileSync(join(directory, `consumer.${extension}`), fixture);
-            writeFileSync(
-                join(directory, "tsconfig.json"),
-                JSON.stringify({
-                    compilerOptions: {
-                        module,
-                        moduleResolution: module === "preserve" ? "bundler" : "node16",
-                        target: "es2022",
-                        strict: true,
-                        noEmit: true,
-                        skipLibCheck: true,
-                        types: ["node"],
-                        typeRoots: [join(consumer, "node_modules", "@types")],
-                    },
-                    include: [`consumer.${extension}`],
-                }),
-            );
-            try {
-                run(process.execPath, [join(root, "node_modules", "typescript", "bin", "tsc"), "-p", directory]);
-            } catch (error) {
-                assert.fail(String((error as { stdout?: string; }).stdout ?? error));
-            }
+            typecheck(directory, module, [`consumer.${extension}`]);
         });
     }
+
+    it("type-checks the examples against the published package", () => {
+        const directory = join(consumer, "examples");
+        cpSync(join(root, "examples"), directory, { recursive: true });
+        writeFileSync(join(directory, "package.json"), JSON.stringify({ type: "module" }));
+        typecheck(directory, "node16", ["*.ts"]);
+    });
 });
