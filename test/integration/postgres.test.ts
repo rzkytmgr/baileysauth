@@ -42,4 +42,16 @@ runSqlBehaviour({
             release: () => pool.end(),
         };
     },
+    killable: async (name) => {
+        const applicationName = `kill_${name}`;
+        return {
+            adapter: postgres({ config: { ...config, application_name: applicationName }, table: name }),
+            kill: async () => {
+                await admin.query(
+                    "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = $1",
+                    [applicationName],
+                );
+            },
+        };
+    },
 });

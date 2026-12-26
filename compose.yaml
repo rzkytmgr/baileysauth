@@ -7,6 +7,7 @@ services:
             dockerfile: Dockerfile
             args:
                 NODE_VERSION: ${NODE_VERSION:-24}
+                COMPAT_PEERS: ${COMPAT_PEERS:-}
         depends_on:
             mysql:
                 condition: service_healthy
@@ -40,12 +41,12 @@ services:
         networks:
             - bauthtest
     mysql:
-        image: mysql:8
+        image: ${MYSQL_IMAGE:-mysql:8}
         environment:
             MYSQL_ROOT_PASSWORD: password
             MYSQL_DATABASE: baileysauth
         healthcheck:
-            test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-ppassword"]
+            test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -ppassword || mariadb-admin ping -h 127.0.0.1 -uroot -ppassword"]
             interval: 3s
             timeout: 5s
             retries: 10

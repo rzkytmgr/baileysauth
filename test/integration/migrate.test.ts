@@ -102,8 +102,14 @@ const mysqlAdmin = mysql2.createPool({ uri: mysqlUrl, connectionLimit: 2 });
 const postgresAdmin = new pg.Pool({ connectionString: postgresUrl, max: 2 });
 const mongoAdmin = new MongoClient(mongoUrl);
 const cleanup: (() => Promise<unknown>)[] = [];
+const opened: { close: () => Promise<void>; }[] = [];
+const own = <T extends { close: () => Promise<void>; }>(store: T) => {
+    opened.push(store);
+    return store;
+};
 
 after(async () => {
+    await Promise.allSettled(opened.map((store) => store.close()));
     for (const step of cleanup) {
         await step();
     }
@@ -121,11 +127,10 @@ describe("migrating stores written by baileysauth 2.0.0", () => {
             [{ n: number; }],
         ];
 
-        const from = mysqlLegacy({ connectionString: mysqlUrl, table: legacyTable });
-        const to = mysql({ connectionString: mysqlUrl, table: newTable });
+        const from = own(mysqlLegacy({ connectionString: mysqlUrl, table: legacyTable }));
+        const to = own(mysql({ connectionString: mysqlUrl, table: newTable }));
         await runMigration(from, to);
         await assertMigrated(to, creds);
-        await Promise.all([from.close(), to.close()]);
 
         const [[afterCount]] = await mysqlAdmin.query(`SELECT COUNT(*) AS n FROM \`${legacyTable}\``) as never as [[{
             n: number;
@@ -139,22 +144,20 @@ describe("migrating stores written by baileysauth 2.0.0", () => {
         cleanup.push(() => postgresAdmin.query(`DROP TABLE IF EXISTS "${legacyTable}", "${newTable}"`));
         const creds = await seedWithV2(postgresUrl, { table: legacyTable });
 
-        const from = postgresLegacy({ connectionString: postgresUrl, table: legacyTable });
-        const to = postgres({ connectionString: postgresUrl, table: newTable });
+        const from = own(postgresLegacy({ connectionString: postgresUrl, table: legacyTable }));
+        const to = own(postgres({ connectionString: postgresUrl, table: newTable }));
         await runMigration(from, to);
         await assertMigrated(to, creds);
-        await Promise.all([from.close(), to.close()]);
     });
 
     it("mongodb to mongodb", async () => {
         const legacyCollection = unique("legacy");
         const creds = await seedWithV2(mongoUrl, { collection: legacyCollection });
 
-        const from = mongodbLegacy({ uri: mongoUrl, collection: legacyCollection });
-        const to = mongodb({ uri: mongoUrl, collection: unique("migrated") });
+        const from = own(mongodbLegacy({ uri: mongoUrl, collection: legacyCollection }));
+        const to = own(mongodb({ uri: mongoUrl, collection: unique("migrated") }));
         await runMigration(from, to);
         await assertMigrated(to, creds);
-        await Promise.all([from.close(), to.close()]);
     });
 
     it("mysql to postgres", async () => {
@@ -164,10 +167,9 @@ describe("migrating stores written by baileysauth 2.0.0", () => {
         cleanup.push(() => postgresAdmin.query(`DROP TABLE IF EXISTS "${newTable}"`));
         const creds = await seedWithV2(mysqlUrl, { table: legacyTable });
 
-        const from = mysqlLegacy({ connectionString: mysqlUrl, table: legacyTable });
-        const to = postgres({ connectionString: postgresUrl, table: newTable });
+        const from = own(mysqlLegacy({ connectionString: mysqlUrl, table: legacyTable }));
+        const to = own(postgres({ connectionString: postgresUrl, table: newTable }));
         await runMigration(from, to);
         await assertMigrated(to, creds);
-        await Promise.all([from.close(), to.close()]);
     });
 });

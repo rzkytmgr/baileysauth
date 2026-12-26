@@ -1,6 +1,0 @@
-#!/bin/sh
-pnpm format
-pnpm lint
-pnpm typecheck
-sh test.sh
-pnpm build

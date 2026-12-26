@@ -1,9 +1,6 @@
 # test directory
 test
 
-# husky directory
-.husky
-
 # vscode settings
 .vscode
 

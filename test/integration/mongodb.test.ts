@@ -7,6 +7,7 @@ import {
 } from "node:test";
 import { MongoClient } from "mongodb";
 import { BaileysAuthError } from "../../src/core/errors";
+import type { StorageAdapter } from "../../src/core/types";
 import { mongodb } from "../../src/mongodb";
 import { runAdapterConformance } from "../../src/testing";
 
@@ -25,8 +26,14 @@ const track = (client: MongoClient) => {
     clients.push(client);
     return client;
 };
+const adapters: StorageAdapter[] = [];
+const own = (adapter: StorageAdapter) => {
+    adapters.push(adapter);
+    return adapter;
+};
 
 after(async () => {
+    await Promise.allSettled(adapters.map((adapter) => adapter.close()));
     for (const uri of [standaloneUri, replicaSetUri]) {
         const client = new MongoClient(uri);
         await client.db().dropDatabase();
@@ -53,7 +60,7 @@ for (
             const commands: string[] = [];
             const client = track(new MongoClient(uri, { monitorCommands: true }));
             client.on("commandStarted", (event) => commands.push(event.commandName));
-            const adapter = mongodb({ client, collection });
+            const adapter = own(mongodb({ client, collection }));
             await adapter.init();
 
             await adapter.write(randomUUID(), {
@@ -67,14 +74,14 @@ for (
 
         it("does not close a client it was given", async () => {
             const client = track(new MongoClient(uri));
-            const adapter = mongodb({ client, collection });
+            const adapter = own(mongodb({ client, collection }));
             await adapter.init();
             await adapter.close();
             await assert.doesNotReject(client.db().command({ ping: 1 }));
         });
 
         it("stores a multi-megabyte value", async () => {
-            const adapter = mongodb({ uri, collection });
+            const adapter = own(mongodb({ uri, collection }));
             await adapter.init();
             const session = randomUUID();
             const value = "v".repeat(6 * 1024 * 1024);
@@ -86,12 +93,11 @@ for (
 
         it("initializes one new collection from many adapters at once", async () => {
             const name = `it_${randomUUID().replaceAll("-", "").slice(0, 12)}`;
-            const adapters = Array.from({ length: 5 }, () => mongodb({ uri, collection: name }));
-            await Promise.all(adapters.map((adapter) => adapter.init()));
+            const many = Array.from({ length: 5 }, () => own(mongodb({ uri, collection: name })));
+            await Promise.all(many.map((adapter) => adapter.init()));
 
             const client = track(new MongoClient(uri));
             assert.equal(await client.db().collection(name).countDocuments({ type: "meta" }), 1);
-            await Promise.all(adapters.map((adapter) => adapter.close()));
         });
 
         it("refuses a collection holding baileysauth v2 documents", async () => {
@@ -99,7 +105,7 @@ for (
             const client = track(new MongoClient(uri));
             await client.db().collection(name).insertOne({ session: "old", identifier: "creds", value: "{}" });
 
-            const adapter = mongodb({ client, collection: name });
+            const adapter = own(mongodb({ client, collection: name }));
             await assert.rejects(adapter.init(), hasCode("INCOMPATIBLE_SCHEMA"));
         });
     });

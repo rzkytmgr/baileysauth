@@ -210,6 +210,36 @@ export const runAdapterConformance = (name: string, createAdapter: AdapterFactor
             assert.equal(second.state.creds.registrationId, first.state.creds.registrationId);
         });
 
+        it("keeps every record from concurrent writes to different ids", async () => {
+            await Promise.all(
+                Array.from({ length: 20 }, (_, writer) =>
+                    adapter.write(session, {
+                        upsert: Array.from({ length: 10 }, (_, index) => record(`w${writer}-${index}`, `"${writer}"`)),
+                        delete: [],
+                    })),
+            );
+
+            const ids = await collect(adapter.listIds(session, "session"));
+            assert.equal(ids.length, 200);
+        });
+
+        it("keeps every id complete after concurrent writes to the same ids", async () => {
+            const ids = Array.from({ length: 10 }, (_, index) => `shared-${index}`);
+            await Promise.all(
+                Array.from(
+                    { length: 10 },
+                    (_, writer) =>
+                        adapter.write(session, { upsert: ids.map((id) => record(id, `"${writer}"`)), delete: [] }),
+                ),
+            );
+
+            const stored = await adapter.get(session, "session", ids);
+            assert.equal(stored.size, ids.length);
+            for (const value of stored.values()) {
+                assert.match(value, /^"\d"$/);
+            }
+        });
+
         it("rejects operations after close, and close can be repeated", async () => {
             await adapter.close();
             await adapter.close();
