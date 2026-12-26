@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import {
-    dirname,
-    join,
-} from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -33,17 +30,15 @@ const endToEnd = `
 
 test("package: build output", async (t) => {
     await t.test("dist contains esm, cjs and both declaration flavours for every entry", () => {
-        for (
-            const entry of [
-                "index",
-                "testing/index",
-                "sql/index",
-                "mysql/index",
-                "postgres/index",
-                "mongodb/index",
-                "migrate/index",
-            ]
-        ) {
+        for (const entry of [
+            "index",
+            "testing/index",
+            "sql/index",
+            "mysql/index",
+            "postgres/index",
+            "mongodb/index",
+            "migrate/index",
+        ]) {
             for (const extension of ["mjs", "cjs", "d.mts", "d.cts"]) {
                 const file = `${entry}.${extension}`;
                 assert.ok(existsSync(join(root, "dist", file)), `dist/${file} is missing, run "pnpm build" first`);
@@ -94,12 +89,12 @@ test("package: build output", async (t) => {
         assert.equal(cjs, "createSqlAdapter");
     });
 
-    for (
-        const [subpath, expected] of [["mysql", "mysql,mysqlLegacy"], ["postgres", "postgres,postgresLegacy"], [
-            "mongodb",
-            "mongodb,mongodbLegacy",
-        ], ["migrate", "migrateLegacy"]]
-    ) {
+    for (const [subpath, expected] of [
+        ["mysql", "mysql,mysqlLegacy"],
+        ["postgres", "postgres,postgresLegacy"],
+        ["mongodb", "mongodb,mongodbLegacy"],
+        ["migrate", "migrateLegacy"],
+    ]) {
         await t.test(`${subpath} subpath exposes its factories in both formats`, () => {
             const esm = runNode([
                 "--input-type=module",

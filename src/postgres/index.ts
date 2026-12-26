@@ -1,9 +1,5 @@
 import pg from "pg";
-import type {
-    Pool,
-    PoolClient,
-    PoolConfig,
-} from "pg";
+import type { Pool, PoolClient, PoolConfig } from "pg";
 import { DEFAULT_STORE_NAME } from "../core/schema";
 import type { StorageAdapter } from "../core/types";
 import { validateIdentifier } from "../core/validate";
@@ -11,16 +7,8 @@ import { LEGACY_DEFAULT_STORE_NAME } from "../migrate/legacy-format";
 import { createSqlLegacySource } from "../migrate/sql-source";
 import type { LegacySource } from "../migrate/types";
 import { createSqlAdapter } from "../sql/adapter";
-import {
-    resolveConnection,
-    type ConnectionSource,
-} from "../sql/connection";
-import type {
-    SqlAdapterOptions,
-    SqlDialect,
-    SqlExecutor,
-    SqlRow,
-} from "../sql/types";
+import { resolveConnection, type ConnectionSource } from "../sql/connection";
+import type { SqlAdapterOptions, SqlDialect, SqlExecutor, SqlRow } from "../sql/types";
 
 export type PostgresAdapterOptions = SqlAdapterOptions & ConnectionSource<Pool, PoolConfig>;
 
@@ -30,15 +18,13 @@ export type PostgresLegacyOptions = SqlAdapterOptions & ConnectionSource<Pool, P
 const postgresDialect: SqlDialect = {
     name: "postgres",
     maxParameters: 65535,
-    quoteIdentifier: (name) => `"${name.replaceAll("\"", "\"\"")}"`,
+    quoteIdentifier: (name) => `"${name.replaceAll('"', '""')}"`,
     placeholder: (index) => `$${index}`,
     upsert: (table, rows) =>
-        `INSERT INTO ${table} (session, type, id, value) VALUES ${
-            Array.from(
-                { length: rows },
-                (_, row) => `($${row * 4 + 1}, $${row * 4 + 2}, $${row * 4 + 3}, $${row * 4 + 4})`,
-            ).join(", ")
-        } ON CONFLICT (session, type, id) DO UPDATE SET value = EXCLUDED.value`,
+        `INSERT INTO ${table} (session, type, id, value) VALUES ${Array.from(
+            { length: rows },
+            (_, row) => `($${row * 4 + 1}, $${row * 4 + 2}, $${row * 4 + 3}, $${row * 4 + 4})`,
+        ).join(", ")} ON CONFLICT (session, type, id) DO UPDATE SET value = EXCLUDED.value`,
     // The advisory lock serializes concurrent CREATE TABLE IF NOT EXISTS, which can otherwise fail
     // with a duplicate pg_type entry. COLLATE "C" gives byte order for the keyset pagination.
     initialize: (executor, table) =>
@@ -100,7 +86,7 @@ const poolExecutor = (pool: Pool, owned: boolean): SqlExecutor => ({
     },
 });
 
-const createExecutor = (options: Partial<{ pool: Pool; connectionString: string; config: PoolConfig; }>) => {
+const createExecutor = (options: Partial<{ pool: Pool; connectionString: string; config: PoolConfig }>) => {
     const source = resolveConnection<Pool, PoolConfig>("postgres", options);
     if (source.kind === "pool") {
         return poolExecutor(source.pool, false);

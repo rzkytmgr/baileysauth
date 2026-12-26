@@ -1,17 +1,20 @@
 import { BaileysAuthError } from "../core/errors";
 
 export type ConnectionSource<Pool, Config> =
-    | { pool: Pool; connectionString?: never; config?: never; }
-    | { connectionString: string; pool?: never; config?: never; }
-    | { config: Config; pool?: never; connectionString?: never; };
+    | { pool: Pool; connectionString?: never; config?: never }
+    | { connectionString: string; pool?: never; config?: never }
+    | { config: Config; pool?: never; connectionString?: never };
 
 export const resolveConnection = <Pool, Config>(
     adapter: string,
-    source: Partial<{ pool: Pool; connectionString: string; config: Config; }>,
-): { kind: "pool"; pool: Pool; } | { kind: "connectionString"; value: string; } | {
-    kind: "config";
-    value: Config;
-} => {
+    source: Partial<{ pool: Pool; connectionString: string; config: Config }>,
+):
+    | { kind: "pool"; pool: Pool }
+    | { kind: "connectionString"; value: string }
+    | {
+          kind: "config";
+          value: Config;
+      } => {
     const provided = (["pool", "connectionString", "config"] as const).filter((key) => source[key] !== undefined);
     if (provided.length !== 1) {
         throw new BaileysAuthError(

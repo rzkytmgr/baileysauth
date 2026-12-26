@@ -1,8 +1,5 @@
 import assert from "node:assert/strict";
-import {
-    describe,
-    it,
-} from "node:test";
+import { describe, it } from "node:test";
 import { BaileysAuthError } from "../../src/core/errors";
 import { mongodb } from "../../src/mongodb";
 import { mysql } from "../../src/mysql";
@@ -11,7 +8,10 @@ import { postgres } from "../../src/postgres";
 const isInvalidOption = (error: unknown) => error instanceof BaileysAuthError && error.code === "INVALID_OPTION";
 
 describe("adapter options", () => {
-    for (const [name, factory] of [["mysql", mysql], ["postgres", postgres]] as const) {
+    for (const [name, factory] of [
+        ["mysql", mysql],
+        ["postgres", postgres],
+    ] as const) {
         it(`${name} needs exactly one connection source`, () => {
             // @ts-expect-error -- no connection source
             assert.throws(() => factory({}), isInvalidOption);

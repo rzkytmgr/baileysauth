@@ -1,24 +1,9 @@
-import {
-    MongoClient,
-    type AnyBulkWriteOperation,
-    type Collection,
-} from "mongodb";
+import { MongoClient, type AnyBulkWriteOperation, type Collection } from "mongodb";
 import { BaileysAuthError } from "../core/errors";
-import {
-    DEFAULT_STORE_NAME,
-    SCHEMA_VERSION,
-    VERSION_RECORD,
-} from "../core/schema";
-import type {
-    ClearOptions,
-    StorageAdapter,
-    WriteBatch,
-} from "../core/types";
+import { DEFAULT_STORE_NAME, SCHEMA_VERSION, VERSION_RECORD } from "../core/schema";
+import type { ClearOptions, StorageAdapter, WriteBatch } from "../core/types";
 import { validateIdentifier } from "../core/validate";
-import {
-    LEGACY_CREDS_IDENTIFIER,
-    LEGACY_DEFAULT_STORE_NAME,
-} from "../migrate/legacy-format";
+import { LEGACY_CREDS_IDENTIFIER, LEGACY_DEFAULT_STORE_NAME } from "../migrate/legacy-format";
 import type { LegacySource } from "../migrate/types";
 import { chunk } from "../sql/chunk";
 
@@ -29,9 +14,7 @@ interface RecordDocument {
     value: string;
 }
 
-type ClientSource =
-    | { uri: string; client?: never; }
-    | { client: MongoClient; uri?: never; };
+type ClientSource = { uri: string; client?: never } | { client: MongoClient; uri?: never };
 
 export type MongoDBAdapterOptions = ClientSource & {
     /** Defaults to the database named in the connection string. */
@@ -51,7 +34,7 @@ interface LegacyDocument {
 
 const IDS_PER_QUERY = 1000;
 
-const resolveClient = (options: Partial<{ uri: string; client: MongoClient; }>) => {
+const resolveClient = (options: Partial<{ uri: string; client: MongoClient }>) => {
     const provided = [options.uri, options.client].filter((value) => value !== undefined);
     if (provided.length !== 1) {
         throw new BaileysAuthError("INVALID_OPTION", `The mongodb adapter needs exactly one of "uri" or "client"`);
@@ -155,12 +138,12 @@ export const mongodb = (options: MongoDBAdapterOptions): StorageAdapter => {
             }
             await client.withSession((clientSession) =>
                 clientSession.withTransaction(() =>
-                    collection.bulkWrite(operations, { ordered: true, session: clientSession })
-                )
+                    collection.bulkWrite(operations, { ordered: true, session: clientSession }),
+                ),
             );
         },
 
-        listIds: async function*(session, type) {
+        listIds: async function* (session, type) {
             assertOpen();
             const documents = collection.find({ session, type }, { projection: { _id: 0, id: 1 } }).sort({ id: 1 });
             for await (const document of documents) {
@@ -168,7 +151,7 @@ export const mongodb = (options: MongoDBAdapterOptions): StorageAdapter => {
             }
         },
 
-        list: async function*(session, type) {
+        list: async function* (session, type) {
             assertOpen();
             const documents = collection
                 .find({ session, type }, { projection: { _id: 0, id: 1, value: 1 } })
@@ -208,7 +191,7 @@ export const mongodbLegacy = (options: MongoDBLegacyOptions): LegacySource => {
     return {
         name: "mongodb (legacy)",
 
-        sessions: async function*() {
+        sessions: async function* () {
             await ready();
             const sessions = await collection.distinct("session");
             yield* sessions.map(String).sort();
@@ -223,7 +206,7 @@ export const mongodbLegacy = (options: MongoDBLegacyOptions): LegacySource => {
             return document === null ? undefined : document.value;
         },
 
-        records: async function*(session) {
+        records: async function* (session) {
             await ready();
             const documents = collection
                 .find({ session }, { projection: { _id: 0, identifier: 1, value: 1 } })

@@ -1,15 +1,10 @@
 import { BaileysAuthError } from "../core/errors";
-import type {
-    ClearOptions,
-    RecordType,
-    StorageAdapter,
-    WriteBatch,
-} from "../core/types";
+import type { ClearOptions, RecordType, StorageAdapter, WriteBatch } from "../core/types";
 
 const recordKey = (type: RecordType, id: string) => `${type}\u0000${id}`;
 
 export const memory = (): StorageAdapter => {
-    const sessions = new Map<string, Map<string, { type: RecordType; id: string; value: string; }>>();
+    const sessions = new Map<string, Map<string, { type: RecordType; id: string; value: string }>>();
     let closed = false;
 
     const assertOpen = () => {
@@ -63,13 +58,13 @@ export const memory = (): StorageAdapter => {
             }
         },
 
-        listIds: async function*(session, type) {
+        listIds: async function* (session, type) {
             for (const entry of snapshot(session, type)) {
                 yield entry.id;
             }
         },
 
-        list: async function*(session, type) {
+        list: async function* (session, type) {
             for (const entry of snapshot(session, type)) {
                 yield [entry.id, entry.value] as const;
             }

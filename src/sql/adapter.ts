@@ -1,9 +1,5 @@
 import { BaileysAuthError } from "../core/errors";
-import {
-    DEFAULT_STORE_NAME,
-    SCHEMA_VERSION,
-    VERSION_RECORD,
-} from "../core/schema";
+import { DEFAULT_STORE_NAME, SCHEMA_VERSION, VERSION_RECORD } from "../core/schema";
 import type {
     ClearOptions,
     RecordType,
@@ -14,11 +10,7 @@ import type {
 } from "../core/types";
 import { validateIdentifier } from "../core/validate";
 import { chunk } from "./chunk";
-import type {
-    SqlAdapterOptions,
-    SqlDialect,
-    SqlExecutor,
-} from "./types";
+import type { SqlAdapterOptions, SqlDialect, SqlExecutor } from "./types";
 
 const MAX_ROWS_PER_STATEMENT = 1000;
 const MAX_BYTES_PER_STATEMENT = 4 * 1024 * 1024;
@@ -68,9 +60,9 @@ export const createSqlAdapter = (
         for (const [type, ids] of idsByType) {
             for (const part of chunk(ids, { maxItems: idsPerStatement })) {
                 await target.execute(
-                    `DELETE FROM ${table} WHERE session = ${dialect.placeholder(1)} AND type = ${
-                        dialect.placeholder(2)
-                    } AND id IN (${placeholders(3, part.length)})`,
+                    `DELETE FROM ${table} WHERE session = ${dialect.placeholder(1)} AND type = ${dialect.placeholder(
+                        2,
+                    )} AND id IN (${placeholders(3, part.length)})`,
                     [session, type, ...part],
                 );
             }
@@ -78,12 +70,12 @@ export const createSqlAdapter = (
     };
 
     const readVersion = async (): Promise<number | undefined> => {
-        let rows: { value: unknown; }[];
+        let rows: { value: unknown }[];
         try {
-            rows = await executor.query<{ value: unknown; }>(
-                `SELECT value FROM ${table} WHERE session = ${dialect.placeholder(1)} AND type = ${
-                    dialect.placeholder(2)
-                } AND id = ${dialect.placeholder(3)}`,
+            rows = await executor.query<{ value: unknown }>(
+                `SELECT value FROM ${table} WHERE session = ${dialect.placeholder(1)} AND type = ${dialect.placeholder(
+                    2,
+                )} AND id = ${dialect.placeholder(3)}`,
                 [VERSION_RECORD.session, VERSION_RECORD.type, VERSION_RECORD.id],
             );
         } catch (error) {
@@ -97,7 +89,7 @@ export const createSqlAdapter = (
         return row === undefined ? undefined : Number(row.value);
     };
 
-    async function* paginate<R extends { id: unknown; }>(
+    async function* paginate<R extends { id: unknown }>(
         session: string,
         type: RecordType,
         columns: string,
@@ -107,9 +99,9 @@ export const createSqlAdapter = (
         while (true) {
             assertOpen();
             const params: unknown[] = [session, type];
-            let sql = `SELECT ${columns} FROM ${table} WHERE session = ${dialect.placeholder(1)} AND type = ${
-                dialect.placeholder(2)
-            }`;
+            let sql = `SELECT ${columns} FROM ${table} WHERE session = ${dialect.placeholder(1)} AND type = ${dialect.placeholder(
+                2,
+            )}`;
             if (after !== undefined) {
                 params.push(after);
                 sql += ` AND id > ${dialect.placeholder(3)}`;
@@ -163,10 +155,10 @@ export const createSqlAdapter = (
             assertOpen();
             const result = new Map<string, string>();
             for (const part of chunk(ids, { maxItems: idsPerStatement })) {
-                const rows = await executor.query<{ id: unknown; value: unknown; }>(
-                    `SELECT id, value FROM ${table} WHERE session = ${dialect.placeholder(1)} AND type = ${
-                        dialect.placeholder(2)
-                    } AND id IN (${placeholders(3, part.length)})`,
+                const rows = await executor.query<{ id: unknown; value: unknown }>(
+                    `SELECT id, value FROM ${table} WHERE session = ${dialect.placeholder(1)} AND type = ${dialect.placeholder(
+                        2,
+                    )} AND id IN (${placeholders(3, part.length)})`,
                     [session, type, ...part],
                 );
                 for (const row of rows) {
@@ -187,14 +179,14 @@ export const createSqlAdapter = (
             });
         },
 
-        listIds: async function*(session, type) {
-            for await (const row of paginate<{ id: unknown; }>(session, type, "id", LIST_IDS_PAGE_SIZE)) {
+        listIds: async function* (session, type) {
+            for await (const row of paginate<{ id: unknown }>(session, type, "id", LIST_IDS_PAGE_SIZE)) {
                 yield String(row.id);
             }
         },
 
-        list: async function*(session, type) {
-            const rows = paginate<{ id: unknown; value: unknown; }>(session, type, "id, value", LIST_PAGE_SIZE);
+        list: async function* (session, type) {
+            const rows = paginate<{ id: unknown; value: unknown }>(session, type, "id, value", LIST_PAGE_SIZE);
             for await (const row of rows) {
                 yield [String(row.id), String(row.value)] as const;
             }

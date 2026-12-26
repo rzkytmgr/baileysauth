@@ -1,21 +1,8 @@
 import { serialize } from "../core/serializer";
-import {
-    CREDS_ID,
-    CREDS_TYPE,
-    type RecordType,
-    type StoredRecord,
-} from "../core/types";
+import { CREDS_ID, CREDS_TYPE, type RecordType, type StoredRecord } from "../core/types";
 import { validateSession } from "../core/validate";
-import {
-    LEGACY_CREDS_IDENTIFIER,
-    parseLegacyIdentifier,
-    parseLegacyValue,
-} from "./legacy-format";
-import type {
-    MigrateLegacyOptions,
-    MigrationReport,
-    SessionMigrationReport,
-} from "./types";
+import { LEGACY_CREDS_IDENTIFIER, parseLegacyIdentifier, parseLegacyValue } from "./legacy-format";
+import type { MigrateLegacyOptions, MigrationReport, SessionMigrationReport } from "./types";
 
 const WRITE_BATCH_SIZE = 500;
 
@@ -36,7 +23,7 @@ const convert = (raw: string) => serialize(parseLegacyValue(raw));
  */
 export const migrateLegacy = async (options: MigrateLegacyOptions): Promise<MigrationReport> => {
     const { from, to, dryRun = false, logger } = options;
-    const sessions = options.sessions ?? await collect(from.sessions());
+    const sessions = options.sessions ?? (await collect(from.sessions()));
 
     if (!dryRun) {
         await to.init();
@@ -128,9 +115,10 @@ export const migrateLegacy = async (options: MigrateLegacyOptions): Promise<Migr
 const verify = async ({ to }: MigrateLegacyOptions, session: string, report: SessionMigrationReport) => {
     let verified = true;
     for (const [type, expected] of Object.entries(report.counts) as [RecordType, number][]) {
-        const actual = type === CREDS_TYPE
-            ? (await to.get(session, CREDS_TYPE, [CREDS_ID])).size
-            : (await collect(to.listIds(session, type))).length;
+        const actual =
+            type === CREDS_TYPE
+                ? (await to.get(session, CREDS_TYPE, [CREDS_ID])).size
+                : (await collect(to.listIds(session, type))).length;
         if (actual !== expected) {
             verified = false;
             report.warnings.push(`target holds ${actual} "${type}" records, ${expected} were migrated`);

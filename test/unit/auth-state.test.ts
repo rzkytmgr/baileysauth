@@ -1,15 +1,9 @@
 import assert from "node:assert/strict";
-import {
-    describe,
-    it,
-} from "node:test";
+import { describe, it } from "node:test";
 import { memory } from "../../src/adapters/memory";
 import { useAuthState } from "../../src/core/auth-state";
 import { BaileysAuthError } from "../../src/core/errors";
-import type {
-    StorageAdapter,
-    WriteBatch,
-} from "../../src/core/types";
+import type { StorageAdapter, WriteBatch } from "../../src/core/types";
 
 const hasCode = (code: BaileysAuthError["code"]) => (error: unknown) =>
     error instanceof BaileysAuthError && error.code === code;
@@ -190,7 +184,10 @@ describe("useAuthState", () => {
         }
 
         assert.deepEqual(ids.sort(), ["a", "b"]);
-        assert.deepEqual(entries.sort(), [["a", ["0"]], ["b", ["0", "1"]]]);
+        assert.deepEqual(entries.sort(), [
+            ["a", ["0"]],
+            ["b", ["0", "1"]],
+        ]);
     });
 
     it("wraps driver errors as ADAPTER_FAILURE and keeps the cause", async () => {

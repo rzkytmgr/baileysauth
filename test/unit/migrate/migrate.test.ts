@@ -1,16 +1,10 @@
 import assert from "node:assert/strict";
-import {
-    describe,
-    it,
-} from "node:test";
+import { describe, it } from "node:test";
 import { initAuthCreds } from "baileys";
 import { memory } from "../../../src/adapters/memory";
 import { useAuthState } from "../../../src/core/auth-state";
 import { BaileysAuthError } from "../../../src/core/errors";
-import type {
-    StorageAdapter,
-    WriteBatch,
-} from "../../../src/core/types";
+import type { StorageAdapter, WriteBatch } from "../../../src/core/types";
 import { migrateLegacy } from "../../../src/migrate";
 import type { LegacySource } from "../../../src/migrate/types";
 
@@ -24,11 +18,11 @@ const v2Json = (value: unknown) =>
 
 const fakeSource = (data: Record<string, Record<string, string | null>>): LegacySource => ({
     name: "fake (legacy)",
-    sessions: async function*() {
+    sessions: async function* () {
         yield* Object.keys(data);
     },
     credentials: async (session) => data[session]?.creds,
-    records: async function*(session) {
+    records: async function* (session) {
         for (const [identifier, value] of Object.entries(data[session] ?? {})) {
             yield { identifier, value };
         }
@@ -77,10 +71,13 @@ describe("migrateLegacy", () => {
 
         const report = await migrateLegacy({ from: source, to: target });
 
-        assert.deepEqual(report.sessions.map(({ session, status, verified }) => [session, status, verified]), [
-            ["a", "migrated", true],
-            ["b", "migrated", true],
-        ]);
+        assert.deepEqual(
+            report.sessions.map(({ session, status, verified }) => [session, status, verified]),
+            [
+                ["a", "migrated", true],
+                ["b", "migrated", true],
+            ],
+        );
         assert.deepEqual(report.sessions[0]!.counts, {
             "pre-key": 1,
             "app-state-sync-key": 1,
@@ -109,7 +106,10 @@ describe("migrateLegacy", () => {
 
         await migrateLegacy({ from: fakeSource({ s: records }), to: adapter });
 
-        assert.deepEqual(writes.map((batch) => batch.upsert.length), [500, 500, 200, 1]);
+        assert.deepEqual(
+            writes.map((batch) => batch.upsert.length),
+            [500, 500, 200, 1],
+        );
         assert.equal(writes.at(-1)!.upsert[0]!.type, "creds");
     });
 
@@ -119,7 +119,7 @@ describe("migrateLegacy", () => {
         const { adapter, writes } = recording(target);
 
         const report = await migrateLegacy({
-            from: fakeSource({ s: { creds: v2Json(initAuthCreds()), "session_x": v2Json("x") } }),
+            from: fakeSource({ s: { creds: v2Json(initAuthCreds()), session_x: v2Json("x") } }),
             to: adapter,
         });
 
@@ -129,7 +129,7 @@ describe("migrateLegacy", () => {
 
     it("leaves the target untouched in a dry run", async () => {
         const report = await migrateLegacy({
-            from: fakeSource({ s: { creds: v2Json(initAuthCreds()), "session_x": v2Json("x") } }),
+            from: fakeSource({ s: { creds: v2Json(initAuthCreds()), session_x: v2Json("x") } }),
             to: untouchable(),
             dryRun: true,
         });
@@ -144,9 +144,9 @@ describe("migrateLegacy", () => {
                 s: {
                     creds: v2Json(initAuthCreds()),
                     "unknown-type_1": v2Json("x"),
-                    "session_empty": null,
-                    "session_broken": "{not json",
-                    "session_ok": v2Json("fine"),
+                    session_empty: null,
+                    session_broken: "{not json",
+                    session_ok: v2Json("fine"),
                 },
             }),
             to: memory(),
@@ -164,7 +164,7 @@ describe("migrateLegacy", () => {
 
     it("fails a session without credentials before writing anything", async () => {
         const { adapter, writes } = recording();
-        const report = await migrateLegacy({ from: fakeSource({ s: { "session_x": v2Json("x") } }), to: adapter });
+        const report = await migrateLegacy({ from: fakeSource({ s: { session_x: v2Json("x") } }), to: adapter });
 
         assert.equal(report.sessions[0]!.status, "failed");
         assert.equal(writes.length, 0);
@@ -212,15 +212,18 @@ describe("migrateLegacy", () => {
             to: memory(),
             sessions: ["b"],
         });
-        assert.deepEqual(report.sessions.map((session) => session.session), ["b"]);
+        assert.deepEqual(
+            report.sessions.map((session) => session.session),
+            ["b"],
+        );
     });
 
     it("flags a target that ends up with more records than were migrated", async () => {
         const target = memory();
-        await target.write("s", { upsert: [{ type: "session", id: "leftover", value: "\"x\"" }], delete: [] });
+        await target.write("s", { upsert: [{ type: "session", id: "leftover", value: '"x"' }], delete: [] });
 
         const report = await migrateLegacy({
-            from: fakeSource({ s: { creds: v2Json(initAuthCreds()), "session_new": v2Json("y") } }),
+            from: fakeSource({ s: { creds: v2Json(initAuthCreds()), session_new: v2Json("y") } }),
             to: target,
         });
 

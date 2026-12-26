@@ -1,9 +1,4 @@
-import type {
-    AuthenticationCreds,
-    SignalDataSet,
-    SignalDataTypeMap,
-    SignalKeyStore,
-} from "baileys";
+import type { AuthenticationCreds, SignalDataSet, SignalDataTypeMap, SignalKeyStore } from "baileys";
 
 export type SignalDataType = keyof SignalDataTypeMap;
 
@@ -65,7 +60,7 @@ export interface AuthStateOptions {
 }
 
 export interface BaileysAuthKeyStore extends SignalKeyStore {
-    get<T extends SignalDataType>(type: T, ids: string[]): Promise<{ [id: string]: SignalDataTypeMap[T]; }>;
+    get<T extends SignalDataType>(type: T, ids: string[]): Promise<{ [id: string]: SignalDataTypeMap[T] }>;
     set(data: SignalDataSet): Promise<void>;
     /** Keeps the credentials. */
     clear(): Promise<void>;

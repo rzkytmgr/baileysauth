@@ -1,19 +1,16 @@
 import { DatabaseSync } from "node:sqlite";
-import type {
-    SqlDialect,
-    SqlExecutor,
-    SqlRow,
-} from "../../src/sql";
+import type { SqlDialect, SqlExecutor, SqlRow } from "../../src/sql";
 
 export const sqliteDialect: SqlDialect = {
     name: "sqlite",
     maxParameters: 32766,
-    quoteIdentifier: (name) => `"${name.replaceAll("\"", "\"\"")}"`,
+    quoteIdentifier: (name) => `"${name.replaceAll('"', '""')}"`,
     placeholder: () => "?",
     upsert: (table, rows) =>
-        `INSERT INTO ${table} (session, type, id, value) VALUES ${
-            Array.from({ length: rows }, () => "(?, ?, ?, ?)").join(", ")
-        } ON CONFLICT (session, type, id) DO UPDATE SET value = excluded.value`,
+        `INSERT INTO ${table} (session, type, id, value) VALUES ${Array.from(
+            { length: rows },
+            () => "(?, ?, ?, ?)",
+        ).join(", ")} ON CONFLICT (session, type, id) DO UPDATE SET value = excluded.value`,
     initialize: (executor, table) =>
         executor.execute(
             `CREATE TABLE IF NOT EXISTS ${table} (

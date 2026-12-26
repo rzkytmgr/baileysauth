@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import {
-    describe,
-    it,
-    type TestContext,
-} from "node:test";
+import { describe, it, type TestContext } from "node:test";
 import { useAuthState } from "../../src/core/auth-state";
 import { BaileysAuthError } from "../../src/core/errors";
 import type { StorageAdapter } from "../../src/core/types";
@@ -16,11 +12,13 @@ export interface SqlBehaviourTarget {
     raw: (sql: string) => Promise<unknown[]>;
     quote: (name: string) => string;
     /** Adapter over a pool the test owns, plus a probe that fails once that pool is closed. */
-    userPool: (
-        table: string,
-    ) => { adapter: StorageAdapter; probe: () => Promise<unknown>; release: () => Promise<void>; };
+    userPool: (table: string) => {
+        adapter: StorageAdapter;
+        probe: () => Promise<unknown>;
+        release: () => Promise<void>;
+    };
     /** Adapter owning its pool, plus a way to end every server connection of that pool. */
-    killable: (table: string) => Promise<{ adapter: StorageAdapter; kill: () => Promise<void>; }>;
+    killable: (table: string) => Promise<{ adapter: StorageAdapter; kill: () => Promise<void> }>;
 }
 
 const hasCode = (code: BaileysAuthError["code"]) => (error: unknown) =>
@@ -29,7 +27,7 @@ const hasCode = (code: BaileysAuthError["code"]) => (error: unknown) =>
 const uniqueTable = () => `it_${randomUUID().replaceAll("-", "").slice(0, 12)}`;
 
 const describeError = (error: unknown): string => {
-    const cause = (error as { cause?: unknown; }).cause;
+    const cause = (error as { cause?: unknown }).cause;
     return cause === undefined ? String(error) : `${String(error)} <- ${describeError(cause)}`;
 };
 
@@ -77,7 +75,7 @@ export const runSqlBehaviour = (target: SqlBehaviourTarget) => {
             const adapters = track(t, table, ...Array.from({ length: 5 }, () => target.createAdapter(table)));
             const results = await Promise.allSettled(adapters.map((adapter) => adapter.init()));
             const failures = results.flatMap((result) =>
-                result.status === "rejected" ? [describeError(result.reason)] : []
+                result.status === "rejected" ? [describeError(result.reason)] : [],
             );
             assert.deepEqual(failures, []);
             const rows = await target.raw(`SELECT value FROM ${target.quote(table)} WHERE type = 'meta'`);

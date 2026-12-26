@@ -1,12 +1,6 @@
 import assert from "node:assert/strict";
-import {
-    describe,
-    it,
-} from "node:test";
-import {
-    parseLegacyIdentifier,
-    parseLegacyValue,
-} from "../../../src/migrate/legacy-format";
+import { describe, it } from "node:test";
+import { parseLegacyIdentifier, parseLegacyValue } from "../../../src/migrate/legacy-format";
 
 describe("parseLegacyIdentifier", () => {
     it("splits type and id at the first underscore", () => {
@@ -34,12 +28,14 @@ describe("parseLegacyIdentifier", () => {
 
 describe("parseLegacyValue", () => {
     it("revives every Buffer shape the v1/v2 reviver accepted", () => {
-        const value = parseLegacyValue(JSON.stringify({
-            base64: { type: "Buffer", data: Buffer.from([1, 2, 3]).toString("base64") },
-            legacy: { buffer: true, value: Buffer.from([4, 5]).toString("base64") },
-            array: { type: "Buffer", data: [6, 7] },
-            text: "keep",
-        })) as Record<string, unknown>;
+        const value = parseLegacyValue(
+            JSON.stringify({
+                base64: { type: "Buffer", data: Buffer.from([1, 2, 3]).toString("base64") },
+                legacy: { buffer: true, value: Buffer.from([4, 5]).toString("base64") },
+                array: { type: "Buffer", data: [6, 7] },
+                text: "keep",
+            }),
+        ) as Record<string, unknown>;
 
         assert.deepEqual(value.base64, Buffer.from([1, 2, 3]));
         assert.deepEqual(value.legacy, Buffer.from([4, 5]));

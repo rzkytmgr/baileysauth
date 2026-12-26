@@ -1,17 +1,6 @@
-import {
-    initAuthCreds,
-    type AuthenticationCreds,
-    type SignalDataSet,
-    type SignalDataTypeMap,
-} from "baileys";
-import {
-    BaileysAuthError,
-    isBaileysAuthError,
-} from "./errors";
-import {
-    deserialize,
-    serialize,
-} from "./serializer";
+import { initAuthCreds, type AuthenticationCreds, type SignalDataSet, type SignalDataTypeMap } from "baileys";
+import { BaileysAuthError, isBaileysAuthError } from "./errors";
+import { deserialize, serialize } from "./serializer";
 import {
     CREDS_ID,
     CREDS_TYPE,
@@ -107,11 +96,11 @@ export const useAuthState = async (adapter: StorageAdapter, options: AuthStateOp
         return raw === undefined ? undefined : deserialize<AuthenticationCreds>(CREDS_TYPE, raw);
     };
 
-    const creds = await readCreds() ?? initAuthCreds();
+    const creds = (await readCreds()) ?? initAuthCreds();
 
     const keys: BaileysAuthKeyStore = {
         get: async <T extends SignalDataType>(type: T, ids: string[]) => {
-            const result: { [id: string]: SignalDataTypeMap[T]; } = {};
+            const result: { [id: string]: SignalDataTypeMap[T] } = {};
             const uniqueIds = [...new Set(ids)];
             if (uniqueIds.length === 0) {
                 return result;
@@ -138,7 +127,7 @@ export const useAuthState = async (adapter: StorageAdapter, options: AuthStateOp
             await guard(store, "clear keys", () => store.clear(session, { preserveTypes: [CREDS_TYPE] }));
         },
 
-        list: async function*<T extends SignalDataType>(type: T) {
+        list: async function* <T extends SignalDataType>(type: T) {
             const rows = guardIterable(store, `list "${type}" keys`, () => store.list(session, type));
             for await (const [id, raw] of rows) {
                 yield [id, deserialize<SignalDataTypeMap[T]>(type, raw)] as const;

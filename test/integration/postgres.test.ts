@@ -23,11 +23,12 @@ runAdapterConformance("postgres (config)", () => postgres({ config, table }));
 
 runAdapterConformance("postgres (connectionString)", () =>
     postgres({
-        connectionString: `postgres://${encodeURIComponent(config.user)}:${
-            encodeURIComponent(config.password)
-        }@${config.host}:${config.port}/${config.database}`,
+        connectionString: `postgres://${encodeURIComponent(config.user)}:${encodeURIComponent(
+            config.password,
+        )}@${config.host}:${config.port}/${config.database}`,
         table,
-    }));
+    }),
+);
 
 runSqlBehaviour({
     name: "postgres",

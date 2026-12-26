@@ -1,24 +1,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import {
-    cpSync,
-    mkdirSync,
-    mkdtempSync,
-    rmSync,
-    symlinkSync,
-    writeFileSync,
-} from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import {
-    dirname,
-    join,
-} from "node:path";
-import {
-    after,
-    before,
-    describe,
-    it,
-} from "node:test";
+import { dirname, join } from "node:path";
+import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -36,7 +21,7 @@ before(() => {
     consumer = mkdtempSync(join(tmpdir(), "baileysauth-consumer-"));
     const [packed] = JSON.parse(run("npm", ["pack", "--json", "--pack-destination", consumer], root)) as {
         filename: string;
-        files: { path: string; }[];
+        files: { path: string }[];
     }[];
     files = packed!.files.map((file) => file.path).sort();
 
@@ -55,8 +40,8 @@ after(() => rmSync(consumer, { recursive: true, force: true }));
 
 describe("package: published tarball", () => {
     it("ships only the build output and package metadata", () => {
-        const unexpected = files.filter((file) =>
-            !file.startsWith("dist/") && !/^(package\.json|README\.md|LICENSE)$/.test(file)
+        const unexpected = files.filter(
+            (file) => !file.startsWith("dist/") && !/^(package\.json|README\.md|LICENSE)$/.test(file),
         );
         assert.deepEqual(unexpected, []);
         assert.ok(files.includes("dist/index.mjs") && files.includes("dist/index.d.cts"));
@@ -118,17 +103,15 @@ useAuthState(adapter, {});
         try {
             run(process.execPath, [join(root, "node_modules", "typescript", "bin", "tsc"), "-p", directory]);
         } catch (error) {
-            assert.fail(String((error as { stdout?: string; }).stdout ?? error));
+            assert.fail(String((error as { stdout?: string }).stdout ?? error));
         }
     };
 
-    for (
-        const [name, module, extension] of [
-            ["node16 ESM", "node16", "mts"],
-            ["node16 CommonJS", "node16", "cts"],
-            ["bundler", "preserve", "ts"],
-        ] as const
-    ) {
+    for (const [name, module, extension] of [
+        ["node16 ESM", "node16", "mts"],
+        ["node16 CommonJS", "node16", "cts"],
+        ["bundler", "preserve", "ts"],
+    ] as const) {
         it(`type-checks a consumer using ${name} resolution`, () => {
             const directory = join(consumer, `types-${extension}`);
             mkdirSync(directory, { recursive: true });

@@ -1,8 +1,4 @@
-import type {
-    Logger,
-    RecordType,
-    StorageAdapter,
-} from "../core/types";
+import type { Logger, RecordType, StorageAdapter } from "../core/types";
 
 export interface LegacyRecord {
     identifier: string;

@@ -1,16 +1,9 @@
 import assert from "node:assert/strict";
-import {
-    describe,
-    it,
-} from "node:test";
+import { describe, it } from "node:test";
 import { useAuthState } from "../../../src/core/auth-state";
 import { BaileysAuthError } from "../../../src/core/errors";
 import { createSqlAdapter } from "../../../src/sql";
-import {
-    openSqlite,
-    sqliteDialect,
-    sqliteExecutor,
-} from "../../support/sqlite";
+import { openSqlite, sqliteDialect, sqliteExecutor } from "../../support/sqlite";
 
 const hasCode = (code: BaileysAuthError["code"]) => (error: unknown) =>
     error instanceof BaileysAuthError && error.code === code;
@@ -24,9 +17,10 @@ describe("sql schema", () => {
         const adapter = createSqlAdapter(sqliteDialect, sqliteExecutor(db));
         await adapter.init();
 
-        assert.deepEqual(versionRow(db).map((row) => ({ ...row })), [
-            { session: "", type: "meta", id: "schema_version", value: "1" },
-        ]);
+        assert.deepEqual(
+            versionRow(db).map((row) => ({ ...row })),
+            [{ session: "", type: "meta", id: "schema_version", value: "1" }],
+        );
         await adapter.close();
     });
 
@@ -123,7 +117,7 @@ describe("sql schema", () => {
                         }
                         await tx.execute(sql, params);
                     },
-                })
+                }),
             );
 
         await assert.rejects(

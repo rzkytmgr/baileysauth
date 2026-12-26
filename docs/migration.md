@@ -9,17 +9,17 @@ The old table is only read, never changed. Until you delete it, rolling back mea
 
 ## 1. API changes
 
-| 1.x / 2.x | 0.1.0 |
-|---|---|
-| `import useBaileysAuthState from "baileysauth"` | `import { useAuthState } from "baileysauth"` plus the adapter, e.g. `import { mysql } from "baileysauth/mysql"` |
-| `useBaileysAuthState("mysql://…", { session, table })` | `useAuthState(mysql({ connectionString: "mysql://…", table }), { session })` |
-| `useBaileysAuthState({ dialect: "mysql", host, user, …, args })` | `mysql({ config: { host, user, … } })`, or `mysql({ pool })` with your own pool |
-| `dialect: "pg"` | `postgres(…)` from `baileysauth/postgres` |
-| `dialect: "mongodb"` | `mongodb({ uri })` or `mongodb({ client })` from `baileysauth/mongodb` |
-| `wipeCreds()` | `clear()` |
-| `close()` | `adapter.close()` |
-| `session` optional, default `"baileys_session"` | `session` required |
-| table or collection default `"baileys_session"` | default `"baileys_auth"` |
+| 1.x / 2.x                                                        | 0.1.0                                                                                                           |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `import useBaileysAuthState from "baileysauth"`                  | `import { useAuthState } from "baileysauth"` plus the adapter, e.g. `import { mysql } from "baileysauth/mysql"` |
+| `useBaileysAuthState("mysql://…", { session, table })`           | `useAuthState(mysql({ connectionString: "mysql://…", table }), { session })`                                    |
+| `useBaileysAuthState({ dialect: "mysql", host, user, …, args })` | `mysql({ config: { host, user, … } })`, or `mysql({ pool })` with your own pool                                 |
+| `dialect: "pg"`                                                  | `postgres(…)` from `baileysauth/postgres`                                                                       |
+| `dialect: "mongodb"`                                             | `mongodb({ uri })` or `mongodb({ client })` from `baileysauth/mongodb`                                          |
+| `wipeCreds()`                                                    | `clear()`                                                                                                       |
+| `close()`                                                        | `adapter.close()`                                                                                               |
+| `session` optional, default `"baileys_session"`                  | `session` required                                                                                              |
+| table or collection default `"baileys_session"`                  | default `"baileys_auth"`                                                                                        |
 
 Before:
 
@@ -56,13 +56,13 @@ Every 1.x and 2.x release used the same layout, so this works for all of them.
 
 The source and the target can be different databases, as above, or the same one. The old sources are `mysqlLegacy`, `postgresLegacy` and `mongodbLegacy`. They take the same connection options as the new adapters, and `table` (or `collection`) defaults to the old `"baileys_session"`.
 
-| Option | Notes |
-|---|---|
-| `from` | Old store, from `mysqlLegacy`, `postgresLegacy` or `mongodbLegacy`. |
-| `to` | Any new adapter. |
-| `sessions` | Only these sessions. Default: every session in the old store. |
-| `dryRun` | Read and check without writing. |
-| `logger` | Same shape as the `useAuthState` logger. |
+| Option     | Notes                                                               |
+| ---------- | ------------------------------------------------------------------- |
+| `from`     | Old store, from `mysqlLegacy`, `postgresLegacy` or `mongodbLegacy`. |
+| `to`       | Any new adapter.                                                    |
+| `sessions` | Only these sessions. Default: every session in the old store.       |
+| `dryRun`   | Read and check without writing.                                     |
+| `logger`   | Same shape as the `useAuthState` logger.                            |
 
 `migrateLegacy` does not close `from` or `to`.
 
@@ -70,15 +70,15 @@ The source and the target can be different databases, as above, or the same one.
 
 `report.sessions` has one entry per session:
 
-| Field | Meaning |
-|---|---|
-| `status: "migrated"` | Copied. |
-| `status: "skipped"` | The session already has credentials in the target and was left alone, so a running bot is never overwritten. |
-| `status: "failed"` | The session stopped; `error` or `warnings` say why. Other sessions continue. Credentials are written last, so a session that failed before them is copied again on the next run. |
-| `status: "dry-run"` | Checked only. |
-| `counts` | Records copied per key type. |
-| `verified` | `false` when the target holds a different number of keys than were copied, e.g. leftovers from an earlier test in the same table. |
-| `warnings` | Records that could not be copied (unknown key type, empty value, invalid JSON), and why. |
+| Field                | Meaning                                                                                                                                                                          |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status: "migrated"` | Copied.                                                                                                                                                                          |
+| `status: "skipped"`  | The session already has credentials in the target and was left alone, so a running bot is never overwritten.                                                                     |
+| `status: "failed"`   | The session stopped; `error` or `warnings` say why. Other sessions continue. Credentials are written last, so a session that failed before them is copied again on the next run. |
+| `status: "dry-run"`  | Checked only.                                                                                                                                                                    |
+| `counts`             | Records copied per key type.                                                                                                                                                     |
+| `verified`           | `false` when the target holds a different number of keys than were copied, e.g. leftovers from an earlier test in the same table.                                                |
+| `warnings`           | Records that could not be copied (unknown key type, empty value, invalid JSON), and why.                                                                                         |
 
 ## 4. Good to know
 

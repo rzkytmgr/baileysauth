@@ -1,19 +1,13 @@
 import assert from "node:assert/strict";
-import {
-    describe,
-    it,
-} from "node:test";
+import { describe, it } from "node:test";
 import { proto } from "baileys";
 import { BaileysAuthError } from "../../src/core/errors";
-import {
-    deserialize,
-    serialize,
-} from "../../src/core/serializer";
+import { deserialize, serialize } from "../../src/core/serializer";
 
 describe("serializer", () => {
     it("round-trips Buffer and Uint8Array values as Buffers", () => {
         const raw = serialize({ buffer: Buffer.from([1, 2, 3]), bytes: Uint8Array.from([4, 5, 6]), text: "ok" });
-        const value = deserialize<{ buffer: Buffer; bytes: Buffer; text: string; }>("session", raw);
+        const value = deserialize<{ buffer: Buffer; bytes: Buffer; text: string }>("session", raw);
 
         assert.ok(Buffer.isBuffer(value.buffer));
         assert.deepEqual([...value.buffer], [1, 2, 3]);

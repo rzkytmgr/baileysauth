@@ -1,19 +1,9 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import {
-    afterEach,
-    beforeEach,
-    describe,
-    it,
-} from "node:test";
+import { afterEach, beforeEach, describe, it } from "node:test";
 import { useAuthState } from "../core/auth-state";
 import { BaileysAuthError } from "../core/errors";
-import {
-    CREDS_ID,
-    CREDS_TYPE,
-    type StorageAdapter,
-    type StoredRecord,
-} from "../core/types";
+import { CREDS_ID, CREDS_TYPE, type StorageAdapter, type StoredRecord } from "../core/types";
 
 export type AdapterFactory = () => StorageAdapter | Promise<StorageAdapter>;
 
@@ -79,7 +69,10 @@ export const runAdapterConformance = (name: string, createAdapter: AdapterFactor
             await adapter.write(session, { upsert: [record("a", "1"), record("b", "2")], delete: [] });
             await adapter.write(session, {
                 upsert: [],
-                delete: [{ type: "session", id: "a" }, { type: "session", id: "never-stored" }],
+                delete: [
+                    { type: "session", id: "a" },
+                    { type: "session", id: "never-stored" },
+                ],
             });
             const rows = await adapter.get(session, "session", ["a", "b"]);
             assert.deepEqual(Object.fromEntries(rows), { b: "2" });
@@ -121,7 +114,10 @@ export const runAdapterConformance = (name: string, createAdapter: AdapterFactor
             assert.deepEqual((await collect(adapter.listIds(session, "session"))).sort(), ["a", "b"]);
             assert.deepEqual(
                 (await collect(adapter.list(session, "session"))).map(([id, value]) => [id, value]).sort(),
-                [["a", "1"], ["b", "2"]],
+                [
+                    ["a", "1"],
+                    ["b", "2"],
+                ],
             );
             await adapter.clear(other);
         });
@@ -147,7 +143,11 @@ export const runAdapterConformance = (name: string, createAdapter: AdapterFactor
         it("handles large batches", async () => {
             const upsert = Array.from({ length: 1500 }, (_, index) => record(`id-${index}`, `value-${index}`));
             await adapter.write(session, { upsert, delete: [] });
-            const rows = await adapter.get(session, "session", upsert.map((item) => item.id));
+            const rows = await adapter.get(
+                session,
+                "session",
+                upsert.map((item) => item.id),
+            );
             assert.equal(rows.size, upsert.length);
             assert.equal(rows.get("id-1499"), "value-1499");
 
@@ -216,7 +216,8 @@ export const runAdapterConformance = (name: string, createAdapter: AdapterFactor
                     adapter.write(session, {
                         upsert: Array.from({ length: 10 }, (_, index) => record(`w${writer}-${index}`, `"${writer}"`)),
                         delete: [],
-                    })),
+                    }),
+                ),
             );
 
             const ids = await collect(adapter.listIds(session, "session"));
@@ -226,10 +227,8 @@ export const runAdapterConformance = (name: string, createAdapter: AdapterFactor
         it("keeps every id complete after concurrent writes to the same ids", async () => {
             const ids = Array.from({ length: 10 }, (_, index) => `shared-${index}`);
             await Promise.all(
-                Array.from(
-                    { length: 10 },
-                    (_, writer) =>
-                        adapter.write(session, { upsert: ids.map((id) => record(id, `"${writer}"`)), delete: [] }),
+                Array.from({ length: 10 }, (_, writer) =>
+                    adapter.write(session, { upsert: ids.map((id) => record(id, `"${writer}"`)), delete: [] }),
                 ),
             );
 

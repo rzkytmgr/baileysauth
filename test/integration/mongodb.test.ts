@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import {
-    after,
-    describe,
-    it,
-} from "node:test";
+import { after, describe, it } from "node:test";
 import { MongoClient } from "mongodb";
 import { BaileysAuthError } from "../../src/core/errors";
 import type { StorageAdapter } from "../../src/core/types";
@@ -48,13 +44,10 @@ const hasCode = (code: BaileysAuthError["code"]) => (error: unknown) =>
 runAdapterConformance("mongodb (standalone)", () => mongodb({ uri: standaloneUri, collection }));
 runAdapterConformance("mongodb (replica set)", () => mongodb({ uri: replicaSetUri, collection }));
 
-for (
-    const [mode, uri, transactional] of [["standalone", standaloneUri, false], [
-        "replica set",
-        replicaSetUri,
-        true,
-    ]] as const
-) {
+for (const [mode, uri, transactional] of [
+    ["standalone", standaloneUri, false],
+    ["replica set", replicaSetUri, true],
+] as const) {
     describe(`mongodb (${mode}) specifics`, () => {
         it(transactional ? "writes a batch inside a transaction" : "writes a batch without a transaction", async () => {
             const commands: string[] = [];

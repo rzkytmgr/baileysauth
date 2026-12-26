@@ -1,14 +1,7 @@
 import assert from "node:assert/strict";
-import {
-    describe,
-    it,
-} from "node:test";
+import { describe, it } from "node:test";
 import { BaileysAuthError } from "../../src/core/errors";
-import {
-    MAX_SESSION_LENGTH,
-    validateIdentifier,
-    validateSession,
-} from "../../src/core/validate";
+import { MAX_SESSION_LENGTH, validateIdentifier, validateSession } from "../../src/core/validate";
 
 const isInvalidOption = (error: unknown) => error instanceof BaileysAuthError && error.code === "INVALID_OPTION";
 
@@ -38,18 +31,16 @@ describe("validateIdentifier", () => {
     });
 
     it("rejects names that could break or inject into a query", () => {
-        for (
-            const name of [
-                "",
-                "1table",
-                "auth-store",
-                "auth store",
-                "auth`; DROP TABLE x; --",
-                "a\"b",
-                "a".repeat(64),
-                7,
-            ]
-        ) {
+        for (const name of [
+            "",
+            "1table",
+            "auth-store",
+            "auth store",
+            "auth`; DROP TABLE x; --",
+            'a"b',
+            "a".repeat(64),
+            7,
+        ]) {
             assert.throws(() => validateIdentifier(name), isInvalidOption, `expected ${JSON.stringify(name)} to fail`);
         }
     });

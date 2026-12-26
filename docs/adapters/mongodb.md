@@ -10,12 +10,12 @@ npm install baileysauth mongodb
 
 Pass either `uri` or `client`.
 
-| Option | Default | Notes |
-|---|---|---|
-| `uri` | | The adapter creates the client, connects it and closes it in `close()`. |
-| `client` | | Your own `MongoClient`. The adapter never closes it. |
-| `database` | the database in the URI | |
-| `collection` | `"baileys_auth"` | Letters, digits and `_`, at most 63 characters. |
+| Option       | Default                 | Notes                                                                   |
+| ------------ | ----------------------- | ----------------------------------------------------------------------- |
+| `uri`        |                         | The adapter creates the client, connects it and closes it in `close()`. |
+| `client`     |                         | Your own `MongoClient`. The adapter never closes it.                    |
+| `database`   | the database in the URI |                                                                         |
+| `collection` | `"baileys_auth"`        | Letters, digits and `_`, at most 63 characters.                         |
 
 ## Collection
 

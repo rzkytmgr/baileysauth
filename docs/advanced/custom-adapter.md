@@ -8,14 +8,14 @@
 import type { StorageAdapter } from "baileysauth";
 
 interface StorageAdapter {
-    readonly name: string;
-    init(): Promise<void>;
-    get(session: string, type: RecordType, ids: readonly string[]): Promise<Map<string, string>>;
-    write(session: string, batch: WriteBatch): Promise<void>;
-    listIds(session: string, type: RecordType): AsyncIterable<string>;
-    list(session: string, type: RecordType): AsyncIterable<readonly [id: string, value: string]>;
-    clear(session: string, options?: ClearOptions): Promise<void>;
-    close(): Promise<void>;
+  readonly name: string;
+  init(): Promise<void>;
+  get(session: string, type: RecordType, ids: readonly string[]): Promise<Map<string, string>>;
+  write(session: string, batch: WriteBatch): Promise<void>;
+  listIds(session: string, type: RecordType): AsyncIterable<string>;
+  list(session: string, type: RecordType): AsyncIterable<readonly [id: string, value: string]>;
+  clear(session: string, options?: ClearOptions): Promise<void>;
+  close(): Promise<void>;
 }
 ```
 
@@ -54,19 +54,19 @@ For a SQL database, `createSqlAdapter(dialect, executor, { table })` implements 
 import { createSqlAdapter, type SqlDialect, type SqlExecutor } from "baileysauth/sql";
 
 const dialect: SqlDialect = {
-    name: "my-sql",
-    maxParameters: 32766,
-    quoteIdentifier: (name) => `"${name}"`,
-    placeholder: (index) => `$${index}`, // index starts at 1
-    upsert: (table, rows) => "...", // multi-row upsert of (session, type, id, value), 4 placeholders per row
-    initialize: (executor, table) => executor.execute(`CREATE TABLE IF NOT EXISTS ${table} (...)`, []),
+  name: "my-sql",
+  maxParameters: 32766,
+  quoteIdentifier: (name) => `"${name}"`,
+  placeholder: (index) => `$${index}`, // index starts at 1
+  upsert: (table, rows) => "...", // multi-row upsert of (session, type, id, value), 4 placeholders per row
+  initialize: (executor, table) => executor.execute(`CREATE TABLE IF NOT EXISTS ${table} (...)`, []),
 };
 
 const executor: SqlExecutor = {
-    query: async (sql, params) => [], // rows as plain objects
-    execute: async (sql, params) => {},
-    transaction: async (work) => work(executor), // run work on one connection inside BEGIN/COMMIT
-    close: async () => {},
+  query: async (sql, params) => [], // rows as plain objects
+  execute: async (sql, params) => {},
+  transaction: async (work) => work(executor), // run work on one connection inside BEGIN/COMMIT
+  close: async () => {},
 };
 
 const adapter = createSqlAdapter(dialect, executor, { table: "baileys_auth" });

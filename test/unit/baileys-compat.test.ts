@@ -1,21 +1,11 @@
 import assert from "node:assert/strict";
-import {
-    describe,
-    it,
-} from "node:test";
-import {
-    addTransactionCapability,
-    type SignalDataSet,
-} from "baileys";
+import { describe, it } from "node:test";
+import { addTransactionCapability, type SignalDataSet } from "baileys";
 import { memory } from "../../src/adapters/memory";
 import { useAuthState } from "../../src/core/auth-state";
 import type { StorageAdapter } from "../../src/core/types";
 import { createSqlAdapter } from "../../src/sql";
-import {
-    openSqlite,
-    sqliteDialect,
-    sqliteExecutor,
-} from "../support/sqlite";
+import { openSqlite, sqliteDialect, sqliteExecutor } from "../support/sqlite";
 
 const silent = {
     level: "silent",
@@ -90,7 +80,12 @@ for (const [name, create] of adapters) {
         it("sends all mutations of a transaction as one adapter write", async () => {
             const { keys, raw, calls } = await setup(create());
             await keys.transactWith(
-                { records: [{ type: "pre-key", id: "3" }, { type: "session", id: "a" }] },
+                {
+                    records: [
+                        { type: "pre-key", id: "3" },
+                        { type: "session", id: "a" },
+                    ],
+                },
                 async () => {
                     await keys.set({ "pre-key": { 3: preKey(3) } });
                     await keys.set({ session: { a: Buffer.from([7]) } } as SignalDataSet);
@@ -126,7 +121,12 @@ for (const [name, create] of adapters) {
             const { keys, raw } = await setup(create());
             await raw.set({ "pre-key": { 6: preKey(6) }, session: { b: Buffer.from([1]) } } as SignalDataSet);
             await keys.transactWith(
-                { records: [{ type: "pre-key", id: "6" }, { type: "session", id: "b" }] },
+                {
+                    records: [
+                        { type: "pre-key", id: "6" },
+                        { type: "session", id: "b" },
+                    ],
+                },
                 async () => {
                     await keys.get("pre-key", ["6"]);
                     await keys.set({ "pre-key": { 6: null }, session: { b: null } });

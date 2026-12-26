@@ -1,134 +1,134 @@
 name: ci
 
 on:
-    push:
-    pull_request:
-    workflow_dispatch:
-    workflow_call:
+  push:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
 
 permissions:
-    contents: read
+  contents: read
 
 concurrency:
-    group: ci-${{ github.workflow }}-${{ github.ref }}
-    cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-    commits:
-        if: github.event_name == 'pull_request'
-        runs-on: ubuntu-24.04
-        timeout-minutes: 5
-        steps:
-            - name: checkout repository
-              uses: actions/checkout@v4
-              with:
-                fetch-depth: 0
+  commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-            - name: check commit subjects
-              env:
-                BASE: ${{ github.event.pull_request.base.sha }}
-                HEAD: ${{ github.event.pull_request.head.sha }}
-              run: |
-                invalid=$(git log --no-merges --format=%s "$BASE..$HEAD" \
-                  | grep -Ev '^(feat|fix|chore|docs|style|refactor|test|perf|ci)\([^)]+\): .+' || true)
-                if [ -n "$invalid" ]; then
-                  echo "Commit subjects must follow action(domain): message, e.g. feat(auth): add login"
-                  echo "$invalid"
-                  exit 1
-                fi
+      - name: check commit subjects
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          invalid=$(git log --no-merges --format=%s "$BASE..$HEAD" \
+            | grep -Ev '^(feat|fix|chore|docs|style|refactor|test|perf|ci)\([^)]+\): .+' || true)
+          if [ -n "$invalid" ]; then
+            echo "Commit subjects must follow action(domain): message, e.g. feat(auth): add login"
+            echo "$invalid"
+            exit 1
+          fi
 
-    checks:
-        runs-on: ubuntu-24.04
-        timeout-minutes: 10
-        strategy:
-            fail-fast: false
-            matrix:
-                node: ['22.13', '22', '24', '26']
-        steps:
-            - name: checkout repository
-              uses: actions/checkout@v4
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22.13", "22", "24", "26"]
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
 
-            - name: setup pnpm
-              uses: pnpm/action-setup@v4
-              with:
-                version: 10.14.0
+      - name: setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.14.0
 
-            - name: setup nodejs
-              uses: actions/setup-node@v4
-              with:
-                node-version: ${{ matrix.node }}
-                cache: pnpm
+      - name: setup nodejs
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
 
-            - name: install dependencies
-              run: pnpm install --frozen-lockfile
+      - name: install dependencies
+        run: pnpm install --frozen-lockfile
 
-            - name: format
-              run: pnpm format:check
+      - name: format
+        run: pnpm format:check
 
-            - name: lint
-              run: pnpm lint
+      - name: lint
+        run: pnpm lint
 
-            - name: typecheck
-              run: pnpm typecheck
+      - name: typecheck
+        run: pnpm typecheck
 
-            - name: build
-              run: pnpm build
+      - name: build
+        run: pnpm build
 
-            - name: unit tests with coverage
-              run: pnpm test:coverage
+      - name: unit tests with coverage
+        run: pnpm test:coverage
 
-            - name: package tests
-              run: pnpm test:package
+      - name: package tests
+        run: pnpm test:package
 
-            - name: docs build
-              if: matrix.node == '24'
-              run: pnpm docs:build
+      - name: docs build
+        if: matrix.node == '24'
+        run: pnpm docs:build
 
-    integration:
-        runs-on: ubuntu-24.04
-        timeout-minutes: 15
-        strategy:
-            fail-fast: false
-            matrix:
-                node: ['22.13', '24']
-        steps:
-            - name: checkout repository
-              uses: actions/checkout@v4
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22.13", "24"]
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
 
-            - name: docker setup
-              uses: docker/setup-buildx-action@v3
+      - name: docker setup
+        uses: docker/setup-buildx-action@v3
 
-            - name: docker compose test
-              env:
-                NODE_VERSION: ${{ matrix.node }}
-              run: docker compose up --abort-on-container-exit --exit-code-from app --build app
+      - name: docker compose test
+        env:
+          NODE_VERSION: ${{ matrix.node }}
+        run: docker compose up --abort-on-container-exit --exit-code-from app --build app
 
-            - name: tear down all containers
-              if: always()
-              run: docker compose down --volumes --remove-orphans
+      - name: tear down all containers
+        if: always()
+        run: docker compose down --volumes --remove-orphans
 
-    compat:
-        name: compat (${{ matrix.mysql }}, lowest peers)
-        runs-on: ubuntu-24.04
-        timeout-minutes: 15
-        strategy:
-            fail-fast: false
-            matrix:
-                mysql: ['mysql:9', 'mariadb:11']
-        steps:
-            - name: checkout repository
-              uses: actions/checkout@v4
+  compat:
+    name: compat (${{ matrix.mysql }}, lowest peers)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mysql: ["mysql:9", "mariadb:11"]
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
 
-            - name: docker setup
-              uses: docker/setup-buildx-action@v3
+      - name: docker setup
+        uses: docker/setup-buildx-action@v3
 
-            - name: docker compose test
-              env:
-                NODE_VERSION: '22.13'
-                MYSQL_IMAGE: ${{ matrix.mysql }}
-                COMPAT_PEERS: baileys@7.2.0 mongodb@6.18.0 mysql2@3.14.3 pg@8.16.3
-              run: docker compose up --abort-on-container-exit --exit-code-from app --build app
+      - name: docker compose test
+        env:
+          NODE_VERSION: "22.13"
+          MYSQL_IMAGE: ${{ matrix.mysql }}
+          COMPAT_PEERS: baileys@7.2.0 mongodb@6.18.0 mysql2@3.14.3 pg@8.16.3
+        run: docker compose up --abort-on-container-exit --exit-code-from app --build app
 
-            - name: tear down all containers
-              if: always()
-              run: docker compose down --volumes --remove-orphans
+      - name: tear down all containers
+        if: always()
+        run: docker compose down --volumes --remove-orphans

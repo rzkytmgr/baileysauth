@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import {
-    after,
-    describe,
-    it,
-} from "node:test";
+import { after, describe, it } from "node:test";
 import type { AuthenticationCreds } from "baileys";
 import useBaileysAuthStateV2 from "baileysauth-v2";
 import { MongoClient } from "mongodb";
@@ -14,18 +10,9 @@ import { useAuthState } from "../../src/core/auth-state";
 import type { StorageAdapter } from "../../src/core/types";
 import { migrateLegacy } from "../../src/migrate";
 import type { LegacySource } from "../../src/migrate/types";
-import {
-    mongodb,
-    mongodbLegacy,
-} from "../../src/mongodb";
-import {
-    mysql,
-    mysqlLegacy,
-} from "../../src/mysql";
-import {
-    postgres,
-    postgresLegacy,
-} from "../../src/postgres";
+import { mongodb, mongodbLegacy } from "../../src/mongodb";
+import { mysql, mysqlLegacy } from "../../src/mysql";
+import { postgres, postgresLegacy } from "../../src/postgres";
 
 const env = process.env;
 const mysqlUrl = `mysql://${env.TEST_MYSQL_USER ?? "root"}:${env.TEST_MYSQL_PASSWORD ?? "password"}@${
@@ -76,8 +63,9 @@ const assertMigrated = async (target: StorageAdapter, creds: Map<string, Authent
 
         const preKey = (await state.keys.get("pre-key", ["1"]))["1"]!;
         assert.deepEqual(Buffer.from(preKey.private), Buffer.from([seed, 2]));
-        const signalSession =
-            (await state.keys.get("session", ["628123@s.whatsapp.net.0"]))["628123@s.whatsapp.net.0"]!;
+        const signalSession = (await state.keys.get("session", ["628123@s.whatsapp.net.0"]))[
+            "628123@s.whatsapp.net.0"
+        ]!;
         assert.deepEqual(Buffer.from(signalSession), Buffer.from([seed, 3, 255]));
         const syncKey = (await state.keys.get("app-state-sync-key", ["AAAAAA"]))["AAAAAA"]!;
         assert.deepEqual(Buffer.from(syncKey.keyData!), Buffer.from([seed, 4]));
@@ -95,15 +83,18 @@ const runMigration = async (from: LegacySource, to: StorageAdapter) => {
         sessions.map((session) => ({ session, status: "migrated", verified: true, warnings: [] })),
     );
     const again = await migrateLegacy({ from, to });
-    assert.deepEqual(again.sessions.map((session) => session.status), ["skipped", "skipped"]);
+    assert.deepEqual(
+        again.sessions.map((session) => session.status),
+        ["skipped", "skipped"],
+    );
 };
 
 const mysqlAdmin = mysql2.createPool({ uri: mysqlUrl, connectionLimit: 2 });
 const postgresAdmin = new pg.Pool({ connectionString: postgresUrl, max: 2 });
 const mongoAdmin = new MongoClient(mongoUrl);
 const cleanup: (() => Promise<unknown>)[] = [];
-const opened: { close: () => Promise<void>; }[] = [];
-const own = <T extends { close: () => Promise<void>; }>(store: T) => {
+const opened: { close: () => Promise<void> }[] = [];
+const own = <T extends { close: () => Promise<void> }>(store: T) => {
     opened.push(store);
     return store;
 };
@@ -123,8 +114,8 @@ describe("migrating stores written by baileysauth 2.0.0", () => {
         const newTable = unique("migrated");
         cleanup.push(() => mysqlAdmin.query(`DROP TABLE IF EXISTS \`${legacyTable}\`, \`${newTable}\``));
         const creds = await seedWithV2(mysqlUrl, { table: legacyTable });
-        const [[before]] = await mysqlAdmin.query(`SELECT COUNT(*) AS n FROM \`${legacyTable}\``) as never as [
-            [{ n: number; }],
+        const [[before]] = (await mysqlAdmin.query(`SELECT COUNT(*) AS n FROM \`${legacyTable}\``)) as never as [
+            [{ n: number }],
         ];
 
         const from = own(mysqlLegacy({ connectionString: mysqlUrl, table: legacyTable }));
@@ -132,9 +123,13 @@ describe("migrating stores written by baileysauth 2.0.0", () => {
         await runMigration(from, to);
         await assertMigrated(to, creds);
 
-        const [[afterCount]] = await mysqlAdmin.query(`SELECT COUNT(*) AS n FROM \`${legacyTable}\``) as never as [[{
-            n: number;
-        }]];
+        const [[afterCount]] = (await mysqlAdmin.query(`SELECT COUNT(*) AS n FROM \`${legacyTable}\``)) as never as [
+            [
+                {
+                    n: number;
+                },
+            ],
+        ];
         assert.equal(afterCount.n, before.n);
     });
 

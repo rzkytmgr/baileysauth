@@ -16,7 +16,7 @@ const start = async () => {
         if (connection !== "close") {
             return;
         }
-        const statusCode = (lastDisconnect?.error as { output?: { statusCode?: number; }; } | undefined)?.output
+        const statusCode = (lastDisconnect?.error as { output?: { statusCode?: number } } | undefined)?.output
             ?.statusCode;
         if (statusCode === DisconnectReason.loggedOut) {
             await clear();

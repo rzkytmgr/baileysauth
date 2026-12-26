@@ -14,12 +14,12 @@ const adapter = postgres({ connectionString: "postgres://user:password@localhost
 
 Pass exactly one connection source.
 
-| Option | Default | Notes |
-|---|---|---|
-| `connectionString` | | The adapter creates a pool and closes it in `close()`. |
-| `config` | | `pg` `PoolConfig`. The adapter creates and closes the pool. |
-| `pool` | | Your own `pg` pool. The adapter uses it and never closes it. |
-| `table` | `"baileys_auth"` | Letters, digits and `_`, at most 63 characters. |
+| Option             | Default          | Notes                                                        |
+| ------------------ | ---------------- | ------------------------------------------------------------ |
+| `connectionString` |                  | The adapter creates a pool and closes it in `close()`.       |
+| `config`           |                  | `pg` `PoolConfig`. The adapter creates and closes the pool.  |
+| `pool`             |                  | Your own `pg` pool. The adapter uses it and never closes it. |
+| `table`            | `"baileys_auth"` | Letters, digits and `_`, at most 63 characters.              |
 
 ```typescript
 postgres({ config: { host: "localhost", user: "postgres", password, database: "bot" } });
@@ -30,12 +30,12 @@ postgres({ pool, table: "whatsapp_auth" });
 
 The table is created on first use:
 
-| Column | Type |
-|---|---|
+| Column    | Type                       |
+| --------- | -------------------------- |
 | `session` | `VARCHAR(128) COLLATE "C"` |
-| `type` | `VARCHAR(32) COLLATE "C"` |
-| `id` | `VARCHAR(512) COLLATE "C"` |
-| `value` | `TEXT` |
+| `type`    | `VARCHAR(32) COLLATE "C"`  |
+| `id`      | `VARCHAR(512) COLLATE "C"` |
+| `value`   | `TEXT`                     |
 
 The primary key is `(session, type, id)`. Each batch of key writes is one transaction.
 

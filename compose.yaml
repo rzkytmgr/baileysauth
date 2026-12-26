@@ -1,93 +1,96 @@
 name: "services composer"
 
 services:
-    app:
-        build:
-            context: .
-            dockerfile: Dockerfile
-            args:
-                NODE_VERSION: ${NODE_VERSION:-24}
-                COMPAT_PEERS: ${COMPAT_PEERS:-}
-        depends_on:
-            mysql:
-                condition: service_healthy
-            pg:
-                condition: service_healthy
-            mongo:
-                condition: service_healthy
-            mongo-standalone:
-                condition: service_healthy
-        environment:
-            APP_SESSION: test_auth
-            APP_STORE: test_store
-            TEST_MYSQL_HOST: mysql
-            TEST_MYSQL_USER: root
-            TEST_MYSQL_PASSWORD: password
-            TEST_MYSQL_PORT: 3306
-            TEST_MYSQL_DATABASE: baileysauth
-            TEST_PG_HOST: pg
-            TEST_PG_USER: postgres
-            TEST_PG_PASSWORD: password
-            TEST_PG_PORT: 5432
-            TEST_PG_DATABASE: postgres
-            TEST_MONGO_HOST: mongo-standalone
-            TEST_MONGO_USER: mongo
-            TEST_MONGO_PASSWORD: password
-            TEST_MONGO_PORT: 27017
-            TEST_MONGO_RS_HOST: mongo
-            TEST_MONGO_RS_PORT: 27017
-        command:
-            /bin/sh -c 'pnpm test && pnpm test:package && pnpm test:integration'
-        networks:
-            - bauthtest
-    mysql:
-        image: ${MYSQL_IMAGE:-mysql:8}
-        environment:
-            MYSQL_ROOT_PASSWORD: password
-            MYSQL_DATABASE: baileysauth
-        healthcheck:
-            test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -ppassword || mariadb-admin ping -h 127.0.0.1 -uroot -ppassword"]
-            interval: 3s
-            timeout: 5s
-            retries: 10
-            start_period: 10s
-        networks:
-            - bauthtest
-    pg:
-        image: postgres
-        environment:
-            POSTGRES_PASSWORD: password
-        healthcheck:
-            test: ["CMD-SHELL", "pg_isready -U postgres"]
-            interval: 3s
-            retries: 10
-        networks:
-            - bauthtest
-    mongo:
-        image: mongo
-        command: ["--replSet", "rs0", "--bind_ip_all"]
-        healthcheck:
-            test:
-                [
-                    "CMD-SHELL",
-                    "mongosh --quiet --eval \"try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) }; if (!db.hello().isWritablePrimary) quit(1)\"",
-                ]
-            interval: 3s
-            retries: 20
-            start_period: 5s
-        networks:
-            - bauthtest
-    mongo-standalone:
-        image: mongo
-        healthcheck:
-            test: ["CMD-SHELL", "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"]
-            interval: 3s
-            retries: 10
-        environment:
-            MONGO_INITDB_ROOT_USERNAME: mongo
-            MONGO_INITDB_ROOT_PASSWORD: password
-        networks:
-            - bauthtest
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NODE_VERSION: ${NODE_VERSION:-24}
+        COMPAT_PEERS: ${COMPAT_PEERS:-}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      pg:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      mongo-standalone:
+        condition: service_healthy
+    environment:
+      APP_SESSION: test_auth
+      APP_STORE: test_store
+      TEST_MYSQL_HOST: mysql
+      TEST_MYSQL_USER: root
+      TEST_MYSQL_PASSWORD: password
+      TEST_MYSQL_PORT: 3306
+      TEST_MYSQL_DATABASE: baileysauth
+      TEST_PG_HOST: pg
+      TEST_PG_USER: postgres
+      TEST_PG_PASSWORD: password
+      TEST_PG_PORT: 5432
+      TEST_PG_DATABASE: postgres
+      TEST_MONGO_HOST: mongo-standalone
+      TEST_MONGO_USER: mongo
+      TEST_MONGO_PASSWORD: password
+      TEST_MONGO_PORT: 27017
+      TEST_MONGO_RS_HOST: mongo
+      TEST_MONGO_RS_PORT: 27017
+    command: /bin/sh -c 'pnpm test && pnpm test:package && pnpm test:integration'
+    networks:
+      - bauthtest
+  mysql:
+    image: ${MYSQL_IMAGE:-mysql:8}
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: baileysauth
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -uroot -ppassword || mariadb-admin ping -h 127.0.0.1 -uroot -ppassword",
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - bauthtest
+  pg:
+    image: postgres
+    environment:
+      POSTGRES_PASSWORD: password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      retries: 10
+    networks:
+      - bauthtest
+  mongo:
+    image: mongo
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'mongosh --quiet --eval "try { rs.status() } catch (e) { rs.initiate({ _id: ''rs0'', members: [{ _id: 0, host: ''mongo:27017'' }] }) }; if (!db.hello().isWritablePrimary) quit(1)"',
+        ]
+      interval: 3s
+      retries: 20
+      start_period: 5s
+    networks:
+      - bauthtest
+  mongo-standalone:
+    image: mongo
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"]
+      interval: 3s
+      retries: 10
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: mongo
+      MONGO_INITDB_ROOT_PASSWORD: password
+    networks:
+      - bauthtest
 
 networks:
   bauthtest:

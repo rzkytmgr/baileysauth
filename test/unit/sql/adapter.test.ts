@@ -1,15 +1,7 @@
 import assert from "node:assert/strict";
-import {
-    describe,
-    it,
-} from "node:test";
+import { describe, it } from "node:test";
 import { BaileysAuthError } from "../../../src/core/errors";
-import {
-    createSqlAdapter,
-    type SqlDialect,
-    type SqlExecutor,
-    type SqlRow,
-} from "../../../src/sql";
+import { createSqlAdapter, type SqlDialect, type SqlExecutor, type SqlRow } from "../../../src/sql";
 
 interface Statement {
     sql: string;
@@ -23,13 +15,10 @@ const fakeDialect = (maxParameters = 1000): SqlDialect => ({
     quoteIdentifier: (name) => `[${name}]`,
     placeholder: (index) => `$${index}`,
     upsert: (table, rows) =>
-        `UPSERT ${table} ${
-            Array.from(
-                { length: rows },
-                (_, row) => `($${row * 4 + 1}, $${row * 4 + 2}, $${row * 4 + 3}, $${row * 4 + 4})`,
-            )
-                .join(", ")
-        }`,
+        `UPSERT ${table} ${Array.from(
+            { length: rows },
+            (_, row) => `($${row * 4 + 1}, $${row * 4 + 2}, $${row * 4 + 3}, $${row * 4 + 4})`,
+        ).join(", ")}`,
     initialize: (executor, table) => executor.execute(`CREATE ${table}`, []),
 });
 
@@ -81,7 +70,10 @@ describe("createSqlAdapter", () => {
             assert.ok(statement.params.length <= 6);
             assert.deepEqual(statement.params.slice(0, 2), ["s", "session"]);
         }
-        assert.deepEqual(statements.flatMap((statement) => statement.params.slice(2)), ids);
+        assert.deepEqual(
+            statements.flatMap((statement) => statement.params.slice(2)),
+            ids,
+        );
         assert.equal(
             statements[0]!.sql,
             "SELECT id, value FROM [baileys_auth] WHERE session = $1 AND type = $2 AND id IN ($3, $4, $5, $6)",
@@ -89,7 +81,10 @@ describe("createSqlAdapter", () => {
     });
 
     it("maps returned rows to strings", async () => {
-        const { executor } = fakeExecutor(() => [{ id: "a", value: "1" }, { id: 7, value: Buffer.from("2") }]);
+        const { executor } = fakeExecutor(() => [
+            { id: "a", value: "1" },
+            { id: 7, value: Buffer.from("2") },
+        ]);
         const rows = await createSqlAdapter(fakeDialect(), executor).get("s", "session", ["a", "7"]);
         assert.deepEqual(Object.fromEntries(rows), { a: "1", "7": "2" });
     });
@@ -98,16 +93,23 @@ describe("createSqlAdapter", () => {
         const { executor, statements, transactions } = fakeExecutor();
         await createSqlAdapter(fakeDialect(), executor).write("s", {
             upsert: [{ type: "session", id: "a", value: "1" }],
-            delete: [{ type: "session", id: "b" }, { type: "pre-key", id: "1" }, { type: "session", id: "c" }],
+            delete: [
+                { type: "session", id: "b" },
+                { type: "pre-key", id: "1" },
+                { type: "session", id: "c" },
+            ],
         });
 
         assert.equal(transactions(), 1);
         assert.ok(statements.every((statement) => statement.inTransaction));
-        assert.deepEqual(statements.map((statement) => statement.sql), [
-            "DELETE FROM [baileys_auth] WHERE session = $1 AND type = $2 AND id IN ($3, $4)",
-            "DELETE FROM [baileys_auth] WHERE session = $1 AND type = $2 AND id IN ($3)",
-            "UPSERT [baileys_auth] ($1, $2, $3, $4)",
-        ]);
+        assert.deepEqual(
+            statements.map((statement) => statement.sql),
+            [
+                "DELETE FROM [baileys_auth] WHERE session = $1 AND type = $2 AND id IN ($3, $4)",
+                "DELETE FROM [baileys_auth] WHERE session = $1 AND type = $2 AND id IN ($3)",
+                "UPSERT [baileys_auth] ($1, $2, $3, $4)",
+            ],
+        );
         assert.deepEqual(statements[0]!.params, ["s", "session", "b", "c"]);
         assert.deepEqual(statements[2]!.params, ["s", "session", "a", "1"]);
     });
@@ -120,13 +122,17 @@ describe("createSqlAdapter", () => {
 
     it("splits upserts by the parameter limit", async () => {
         const { executor, statements } = fakeExecutor();
-        const upsert = Array.from(
-            { length: 5 },
-            (_, index) => ({ type: "session" as const, id: `${index}`, value: "v" }),
-        );
+        const upsert = Array.from({ length: 5 }, (_, index) => ({
+            type: "session" as const,
+            id: `${index}`,
+            value: "v",
+        }));
         await createSqlAdapter(fakeDialect(8), executor).write("s", { upsert, delete: [] });
 
-        assert.deepEqual(statements.map((statement) => statement.params.length), [8, 8, 4]);
+        assert.deepEqual(
+            statements.map((statement) => statement.params.length),
+            [8, 8, 4],
+        );
     });
 
     it("splits upserts so one statement stays around 4 MB", async () => {
@@ -135,7 +141,10 @@ describe("createSqlAdapter", () => {
         const upsert = Array.from({ length: 9 }, (_, index) => ({ type: "session" as const, id: `${index}`, value }));
         await createSqlAdapter(fakeDialect(), executor).write("s", { upsert, delete: [] });
 
-        assert.deepEqual(statements.map((statement) => statement.params.length / 4), [3, 3, 3]);
+        assert.deepEqual(
+            statements.map((statement) => statement.params.length / 4),
+            [3, 3, 3],
+        );
     });
 
     it("pages through listings with a keyset on id", async () => {
@@ -143,7 +152,10 @@ describe("createSqlAdapter", () => {
         const { executor, statements } = fakeExecutor((sql, params) => {
             const after = sql.includes("id >") ? String(params[2]) : "";
             const limit = Number(/LIMIT (\d+)/.exec(sql)![1]);
-            return ids.filter((id) => id > after).slice(0, limit).map((id) => ({ id }));
+            return ids
+                .filter((id) => id > after)
+                .slice(0, limit)
+                .map((id) => ({ id }));
         });
 
         const listed: string[] = [];
@@ -170,10 +182,13 @@ describe("createSqlAdapter", () => {
         await adapter.clear("s");
         await adapter.clear("s", { preserveTypes: ["creds", "pre-key"] });
 
-        assert.deepEqual(statements.map((statement) => [statement.sql, statement.params]), [
-            ["DELETE FROM [baileys_auth] WHERE session = $1", ["s"]],
-            ["DELETE FROM [baileys_auth] WHERE session = $1 AND type NOT IN ($2, $3)", ["s", "creds", "pre-key"]],
-        ]);
+        assert.deepEqual(
+            statements.map((statement) => [statement.sql, statement.params]),
+            [
+                ["DELETE FROM [baileys_auth] WHERE session = $1", ["s"]],
+                ["DELETE FROM [baileys_auth] WHERE session = $1 AND type NOT IN ($2, $3)", ["s", "creds", "pre-key"]],
+            ],
+        );
     });
 
     it("closes the executor once", async () => {

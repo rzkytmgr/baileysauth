@@ -1,4 +1,1 @@
-export {
-    type AdapterFactory,
-    runAdapterConformance,
-} from "./conformance";
+export { type AdapterFactory, runAdapterConformance } from "./conformance";

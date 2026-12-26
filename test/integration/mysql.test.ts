@@ -26,11 +26,12 @@ runAdapterConformance("mysql (config)", () => mysql({ config, table }));
 
 runAdapterConformance("mysql (connectionString)", () =>
     mysql({
-        connectionString: `mysql://${encodeURIComponent(config.user)}:${
-            encodeURIComponent(config.password)
-        }@${config.host}:${config.port}/${config.database}`,
+        connectionString: `mysql://${encodeURIComponent(config.user)}:${encodeURIComponent(
+            config.password,
+        )}@${config.host}:${config.port}/${config.database}`,
         table,
-    }));
+    }),
+);
 
 runSqlBehaviour({
     name: "mysql",
@@ -60,10 +61,10 @@ runSqlBehaviour({
                 table: name,
             }),
             kill: async () => {
-                const [rows] = await admin.query(
+                const [rows] = (await admin.query(
                     "SELECT ID AS id FROM information_schema.PROCESSLIST WHERE USER = ?",
                     [killUser],
-                ) as never as [{ id: number; }[]];
+                )) as never as [{ id: number }[]];
                 for (const { id } of rows) {
                     await admin.query(`KILL ${Number(id)}`);
                 }

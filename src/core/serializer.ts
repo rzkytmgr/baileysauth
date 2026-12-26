@@ -1,7 +1,4 @@
-import {
-    BufferJSON,
-    proto,
-} from "baileys";
+import { BufferJSON, proto } from "baileys";
 import { BaileysAuthError } from "./errors";
 import type { RecordType } from "./types";
 

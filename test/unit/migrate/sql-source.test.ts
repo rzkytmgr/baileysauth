@@ -1,16 +1,9 @@
 import assert from "node:assert/strict";
-import {
-    describe,
-    it,
-} from "node:test";
+import { describe, it } from "node:test";
 import { memory } from "../../../src/adapters/memory";
 import { migrateLegacy } from "../../../src/migrate";
 import { createSqlLegacySource } from "../../../src/migrate/sql-source";
-import {
-    openSqlite,
-    sqliteDialect,
-    sqliteExecutor,
-} from "../../support/sqlite";
+import { openSqlite, sqliteDialect, sqliteExecutor } from "../../support/sqlite";
 
 const seed = async (rows: [string, string, string | null][]) => {
     const executor = sqliteExecutor(openSqlite());
@@ -54,24 +47,32 @@ describe("createSqlLegacySource", () => {
     });
 
     it("returns credentials, null values and missing sessions as stored", async () => {
-        const source = await seed([["a", "creds", "{\"x\":1}"], ["b", "creds", null], ["a", "session_1", null]]);
+        const source = await seed([
+            ["a", "creds", '{"x":1}'],
+            ["b", "creds", null],
+            ["a", "session_1", null],
+        ]);
 
-        assert.equal(await source.credentials("a"), "{\"x\":1}");
+        assert.equal(await source.credentials("a"), '{"x":1}');
         assert.equal(await source.credentials("b"), null);
         assert.equal(await source.credentials("missing"), undefined);
         assert.deepEqual(await collect(source.records("a")), [
-            { identifier: "creds", value: "{\"x\":1}" },
+            { identifier: "creds", value: '{"x":1}' },
             { identifier: "session_1", value: null },
         ]);
         await source.close();
     });
 
     it("feeds migrateLegacy end to end", async () => {
-        const source = await seed([["bot", "creds", "{\"registrationId\":7}"], ["bot", "pre-key_1", "{\"k\":1}"]]);
-        const report = await migrateLegacy({ from: source, to: memory() });
-        assert.deepEqual(report.sessions.map(({ status, counts }) => ({ status, counts })), [
-            { status: "migrated", counts: { "pre-key": 1, creds: 1 } },
+        const source = await seed([
+            ["bot", "creds", '{"registrationId":7}'],
+            ["bot", "pre-key_1", '{"k":1}'],
         ]);
+        const report = await migrateLegacy({ from: source, to: memory() });
+        assert.deepEqual(
+            report.sessions.map(({ status, counts }) => ({ status, counts })),
+            [{ status: "migrated", counts: { "pre-key": 1, creds: 1 } }],
+        );
         await source.close();
     });
 });

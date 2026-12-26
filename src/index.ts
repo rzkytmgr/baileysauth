@@ -1,10 +1,6 @@
 export { memory } from "./adapters/memory";
 export { useAuthState } from "./core/auth-state";
-export {
-    BaileysAuthError,
-    isBaileysAuthError,
-    type BaileysAuthErrorCode,
-} from "./core/errors";
+export { BaileysAuthError, isBaileysAuthError, type BaileysAuthErrorCode } from "./core/errors";
 export {
     CREDS_ID,
     CREDS_TYPE,
@@ -20,7 +16,4 @@ export {
     type StoredRecordRef,
     type WriteBatch,
 } from "./core/types";
-export {
-    MAX_SESSION_LENGTH,
-    validateIdentifier,
-} from "./core/validate";
+export { MAX_SESSION_LENGTH, validateIdentifier } from "./core/validate";
