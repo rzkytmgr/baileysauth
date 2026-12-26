@@ -38,6 +38,7 @@
     "src/**/*.ts",
     "test/**/*.ts",
     "examples/**/*.ts",
-    "docs/.vitepress/*.mts"
+    "docs/.vitepress/*.mts",
+    "docs/.vitepress/theme/*.ts"
   ]
 }
