@@ -41,11 +41,11 @@ jobs:
       - name: checkout repository
         uses: actions/checkout@v4
 
+      # Node 24 ships npm 11, which publishes with npm trusted publishing (OIDC) instead of a token.
       - name: setup nodejs
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
-          registry-url: "https://registry.npmjs.org/"
+          node-version: "24"
 
       - name: setup pnpm
         uses: pnpm/action-setup@v4
@@ -71,7 +71,6 @@ jobs:
 
       - name: publish package
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           VERSION: ${{ steps.pack.outputs.version }}
           TARBALL: ${{ steps.pack.outputs.tarball }}
         run: |
@@ -79,7 +78,7 @@ jobs:
           if npm view "baileysauth@$VERSION" version > /dev/null 2>&1; then
             echo "baileysauth@$VERSION is already on npm, skipping publish"
           else
-            npm publish "$TARBALL" --provenance --access public
+            npm publish "$TARBALL" --access public
           fi
 
       - name: create github release
