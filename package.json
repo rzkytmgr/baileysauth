@@ -131,7 +131,7 @@
   "devDependencies": {
     "@eslint/js": "^9.32.0",
     "@types/node": "^22.20.8",
-    "@types/pg": "^8.15.5",
+    "@types/pg": "^8.23.1",
     "baileys": "7.3.1",
     "baileysauth-v2": "npm:baileysauth@2.0.0",
     "eslint": "^9.32.0",
@@ -141,9 +141,9 @@
     "prettier": "^3.10.3",
     "publint": "^0.3.25",
     "tsdown": "^0.23.12",
-    "tsx": "^4.20.3",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.2",
-    "typescript-eslint": "^8.39.0",
+    "typescript-eslint": "^8.77.0",
     "vitepress": "^1.6.4"
   },
   "peerDependencies": {
