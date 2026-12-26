@@ -14,7 +14,7 @@ export default tseslint.config({
     "ignores": [
         "node_modules",
         "dist/**/*",
-        "docs/.vitepress/cache",
-        "docs/.vitepress/dist",
+        "docs/.vitepress/cache/**/*",
+        "docs/.vitepress/dist/**/*",
     ],
 });
