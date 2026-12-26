@@ -5,22 +5,36 @@ updates:
     target-branch: "master"
     schedule:
       interval: "weekly"
+    commit-message:
+      prefix: "chore(dependencies)"
+    ignore:
+      # Fixture for the migration tests: data must be written by the published 2.0.0.
+      - dependency-name: "baileysauth-v2"
+      # The peer range stops below Baileys 8.
+      - dependency-name: "baileys"
+        update-types: ["version-update:semver-major"]
     groups:
-      all-dependencies:
-        patterns:
-          - "*"
+      development:
+        dependency-type: "development"
+        update-types: ["minor", "patch"]
     labels:
       - "dependencies"
       - "npm"
     assignees:
       - "rzkytmgr"
-  - package-ecosystem: "docker"
+  - package-ecosystem: "github-actions"
     directory: "/"
     target-branch: "master"
     schedule:
       interval: "weekly"
+    commit-message:
+      prefix: "ci(actions)"
+    groups:
+      actions:
+        patterns:
+          - "*"
     labels:
       - "dependencies"
-      - "docker"
+      - "github-actions"
     assignees:
       - "rzkytmgr"
