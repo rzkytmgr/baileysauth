@@ -1,25 +1,59 @@
----
-layout: home
+# Getting started
 
-hero:
-  name: baileysauth
-  text: Baileys auth state in your database
-  tagline: Keep WhatsApp sessions in MySQL, PostgreSQL, MongoDB or your own storage.
-  actions:
-    - theme: brand
-      text: Get started
-      link: /guide/getting-started
-    - theme: alt
-      text: Migrate from 1.x or 2.x
-      link: /migration
+baileysauth stores the auth state of [Baileys](https://github.com/WhiskeySockets/Baileys) WhatsApp sockets in MySQL, PostgreSQL, MongoDB or your own storage. It supports every Baileys 7 key type, writes each batch of keys atomically, and keeps any number of sessions in one table. Coming from 1.x or 2.x? See [Migrating from 1.x or 2.x](./migration).
 
-features:
-  - title: Built for Baileys 7
-    details: Every key type, including message-secret and lid-mapping, plus the optional list, listIds and clear key store methods.
-  - title: Atomic batches
-    details: Each key write is one transaction, and reads take one query per key type.
-  - title: Many sessions, one table
-    details: One adapter and its connection pool serve every WhatsApp login of your app.
-  - title: Bring your own storage
-    details: A small adapter contract, a conformance suite to test it, and a generic SQL layer.
----
+## Requirements
+
+- Node.js 22.13 or newer
+- Baileys `>=7.2.0 <8`
+- ESM (`import`) or CommonJS (`require`)
+
+## Installation
+
+Install baileysauth with the driver of your database:
+
+::: code-group
+
+```bash [MySQL / MariaDB]
+npm install baileysauth mysql2
+```
+
+```bash [PostgreSQL]
+npm install baileysauth pg
+```
+
+```bash [MongoDB]
+npm install baileysauth mongodb
+```
+
+:::
+
+## Quick start
+
+Create an adapter for your database, then pass it to `useAuthState` with a session name:
+
+```typescript
+import makeWASocket from "baileys";
+import { useAuthState } from "baileysauth";
+import { postgres } from "baileysauth/postgres";
+
+const adapter = postgres({ connectionString: process.env.DATABASE_URL! });
+const { state, saveCreds } = await useAuthState(adapter, { session: "my-bot" });
+
+const sock = makeWASocket({ auth: state });
+sock.ev.on("creds.update", saveCreds);
+```
+
+The table is created on first use. On the first start Baileys emits a QR code in the `connection.update` event; once it is scanned, the login is stored and later starts reuse it.
+
+## A complete bot
+
+This bot reconnects when the connection drops and deletes its session when it is logged out:
+
+<<< @/../examples/postgres.ts
+
+## Next steps
+
+- [Sessions and lifecycle](./guide/sessions): many sessions, logging out and shutting down.
+- Adapter options for [MySQL](./adapters/mysql), [PostgreSQL](./adapters/postgres) and [MongoDB](./adapters/mongodb).
+- [Errors](./reference/errors) and what to do about them.

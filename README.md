@@ -60,7 +60,7 @@ The table is created on first use. The [documentation](https://rzkytmgr.github.i
 
 ## Documentation
 
-- [Getting started](https://rzkytmgr.github.io/baileysauth/guide/getting-started)
+- [Getting started](https://rzkytmgr.github.io/baileysauth/)
 - Adapters: [MySQL and MariaDB](https://rzkytmgr.github.io/baileysauth/adapters/mysql), [PostgreSQL](https://rzkytmgr.github.io/baileysauth/adapters/postgres), [MongoDB](https://rzkytmgr.github.io/baileysauth/adapters/mongodb), [Memory](https://rzkytmgr.github.io/baileysauth/adapters/memory)
 - [API reference](https://rzkytmgr.github.io/baileysauth/reference/api) and [errors](https://rzkytmgr.github.io/baileysauth/reference/errors)
 - [Writing your own adapter](https://rzkytmgr.github.io/baileysauth/advanced/custom-adapter)

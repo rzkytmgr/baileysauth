@@ -9,7 +9,7 @@ export default defineConfig({
     cleanUrls: true,
     themeConfig: {
         nav: [
-            { text: "Guide", link: "/guide/getting-started" },
+            { text: "Guide", link: "/" },
             { text: "Reference", link: "/reference/api" },
             { text: "Changelog", link: `${repository}/blob/master/CHANGELOG.md` },
         ],
@@ -17,7 +17,7 @@ export default defineConfig({
             {
                 text: "Guide",
                 items: [
-                    { text: "Getting started", link: "/guide/getting-started" },
+                    { text: "Getting started", link: "/" },
                     { text: "Sessions and lifecycle", link: "/guide/sessions" },
                     { text: "Migrating from 1.x or 2.x", link: "/migration" },
                 ],
