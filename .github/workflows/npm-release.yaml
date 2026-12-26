@@ -78,7 +78,10 @@ jobs:
           if npm view "baileysauth@$VERSION" version > /dev/null 2>&1; then
             echo "baileysauth@$VERSION is already on npm, skipping publish"
           else
-            npm publish "$TARBALL" --access public
+            # npm will not move "latest" from 2.0.0 down to 0.x on its own, so the tag is always explicit.
+            tag=latest
+            if [[ "$VERSION" == *-* ]]; then tag=next; fi
+            npm publish "$TARBALL" --access public --tag "$tag"
           fi
 
       - name: create github release
