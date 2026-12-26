@@ -23,6 +23,9 @@ jobs:
             exit 1
           fi
 
+      - name: changelog has release notes
+        run: .github/scripts/changelog-notes.sh "${GITHUB_REF_NAME#v}" > /dev/null
+
   ci:
     needs: verify
     uses: ./.github/workflows/ci.yaml
@@ -31,7 +34,7 @@ jobs:
     needs: ci
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       id-token: write
 
     steps:
@@ -55,7 +58,42 @@ jobs:
       - name: build package
         run: pnpm build
 
+      - name: pack package
+        id: pack
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tarball="baileysauth-$version.tgz"
+          pnpm pack
+          test -f "$tarball"
+          sha256sum "$tarball" > "$tarball.sha256"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+
       - name: publish package
-        run: pnpm publish --provenance --no-git-checks
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ steps.pack.outputs.version }}
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+        run: |
+          # A re-run after a failed GitHub release step finds the version already published.
+          if npm view "baileysauth@$VERSION" version > /dev/null 2>&1; then
+            echo "baileysauth@$VERSION is already on npm, skipping publish"
+          else
+            npm publish "$TARBALL" --provenance --access public
+          fi
+
+      - name: create github release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.pack.outputs.version }}
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+        run: |
+          .github/scripts/changelog-notes.sh "$VERSION" > release-notes.md
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$TARBALL" "$TARBALL.sha256" --clobber
+          else
+            flags=()
+            if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
+            gh release create "$GITHUB_REF_NAME" "$TARBALL" "$TARBALL.sha256" \
+              --title "$GITHUB_REF_NAME" --notes-file release-notes.md --verify-tag "${flags[@]}"
+          fi
