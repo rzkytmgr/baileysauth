@@ -15,6 +15,11 @@ import type {
     WriteBatch,
 } from "../core/types";
 import { validateIdentifier } from "../core/validate";
+import {
+    LEGACY_CREDS_IDENTIFIER,
+    LEGACY_DEFAULT_STORE_NAME,
+} from "../migrate/legacy-format";
+import type { LegacySource } from "../migrate/types";
 import { chunk } from "../sql/chunk";
 
 interface RecordDocument {
@@ -34,6 +39,15 @@ export type MongoDBAdapterOptions = ClientSource & {
     /** Defaults to "baileys_auth". */
     collection?: string;
 };
+
+/** `collection` defaults to "baileys_session", the v1/v2 default. */
+export type MongoDBLegacyOptions = MongoDBAdapterOptions;
+
+interface LegacyDocument {
+    session: string;
+    identifier: string;
+    value: string | null;
+}
 
 const IDS_PER_QUERY = 1000;
 
@@ -177,6 +191,49 @@ export const mongodb = (options: MongoDBAdapterOptions): StorageAdapter => {
                 return;
             }
             closed = true;
+            if (owned) {
+                await client.close();
+            }
+        },
+    };
+};
+
+export const mongodbLegacy = (options: MongoDBLegacyOptions): LegacySource => {
+    const collectionName = validateIdentifier(options.collection ?? LEGACY_DEFAULT_STORE_NAME, "collection");
+    const { client, owned } = resolveClient(options);
+    const collection: Collection<LegacyDocument> = client.db(options.database).collection(collectionName);
+    let connected: Promise<unknown> | undefined;
+    const ready = () => (connected ??= owned ? client.connect() : Promise.resolve());
+
+    return {
+        name: "mongodb (legacy)",
+
+        sessions: async function*() {
+            await ready();
+            const sessions = await collection.distinct("session");
+            yield* sessions.map(String).sort();
+        },
+
+        credentials: async (session) => {
+            await ready();
+            const document = await collection.findOne(
+                { session, identifier: LEGACY_CREDS_IDENTIFIER },
+                { projection: { _id: 0, value: 1 } },
+            );
+            return document === null ? undefined : document.value;
+        },
+
+        records: async function*(session) {
+            await ready();
+            const documents = collection
+                .find({ session }, { projection: { _id: 0, identifier: 1, value: 1 } })
+                .sort({ identifier: 1 });
+            for await (const document of documents) {
+                yield { identifier: document.identifier, value: document.value ?? null };
+            }
+        },
+
+        close: async () => {
             if (owned) {
                 await client.close();
             }

@@ -8,6 +8,7 @@ export default defineConfig({
         "mysql/index": "src/mysql/index.ts",
         "postgres/index": "src/postgres/index.ts",
         "mongodb/index": "src/mongodb/index.ts",
+        "migrate/index": "src/migrate/index.ts",
     },
     format: ["esm", "cjs"],
     platform: "node",

@@ -7,6 +7,9 @@ import type {
 import { DEFAULT_STORE_NAME } from "../core/schema";
 import type { StorageAdapter } from "../core/types";
 import { validateIdentifier } from "../core/validate";
+import { LEGACY_DEFAULT_STORE_NAME } from "../migrate/legacy-format";
+import { createSqlLegacySource } from "../migrate/sql-source";
+import type { LegacySource } from "../migrate/types";
 import { createSqlAdapter } from "../sql/adapter";
 import {
     resolveConnection,
@@ -20,6 +23,9 @@ import type {
 } from "../sql/types";
 
 export type PostgresAdapterOptions = SqlAdapterOptions & ConnectionSource<Pool, PoolConfig>;
+
+/** `table` defaults to "baileys_session", the v1/v2 default. */
+export type PostgresLegacyOptions = SqlAdapterOptions & ConnectionSource<Pool, PoolConfig>;
 
 const postgresDialect: SqlDialect = {
     name: "postgres",
@@ -94,20 +100,24 @@ const poolExecutor = (pool: Pool, owned: boolean): SqlExecutor => ({
     },
 });
 
+const createExecutor = (options: Partial<{ pool: Pool; connectionString: string; config: PoolConfig; }>) => {
+    const source = resolveConnection<Pool, PoolConfig>("postgres", options);
+    if (source.kind === "pool") {
+        return poolExecutor(source.pool, false);
+    }
+    const pool = new pg.Pool(source.kind === "connectionString" ? { connectionString: source.value } : source.value);
+    // Without a listener, an idle client dropped by the server crashes the process;
+    // pg already discards that client from the pool.
+    pool.on("error", () => undefined);
+    return poolExecutor(pool, true);
+};
+
 export const postgres = (options: PostgresAdapterOptions): StorageAdapter => {
     const table = validateIdentifier(options.table ?? DEFAULT_STORE_NAME, "table");
-    const source = resolveConnection<Pool, PoolConfig>("postgres", options);
-    let executor: SqlExecutor;
-    if (source.kind === "pool") {
-        executor = poolExecutor(source.pool, false);
-    } else {
-        const pool = new pg.Pool(
-            source.kind === "connectionString" ? { connectionString: source.value } : source.value,
-        );
-        // Without a listener, an idle client dropped by the server crashes the process;
-        // pg already discards that client from the pool.
-        pool.on("error", () => undefined);
-        executor = poolExecutor(pool, true);
-    }
-    return createSqlAdapter(postgresDialect, executor, { table });
+    return createSqlAdapter(postgresDialect, createExecutor(options), { table });
+};
+
+export const postgresLegacy = (options: PostgresLegacyOptions): LegacySource => {
+    const table = validateIdentifier(options.table ?? LEGACY_DEFAULT_STORE_NAME, "table");
+    return createSqlLegacySource(postgresDialect, createExecutor(options), table);
 };

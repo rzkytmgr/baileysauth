@@ -7,6 +7,9 @@ import type {
 import { DEFAULT_STORE_NAME } from "../core/schema";
 import type { StorageAdapter } from "../core/types";
 import { validateIdentifier } from "../core/validate";
+import { LEGACY_DEFAULT_STORE_NAME } from "../migrate/legacy-format";
+import { createSqlLegacySource } from "../migrate/sql-source";
+import type { LegacySource } from "../migrate/types";
 import { createSqlAdapter } from "../sql/adapter";
 import {
     resolveConnection,
@@ -20,6 +23,9 @@ import type {
 } from "../sql/types";
 
 export type MySQLAdapterOptions = SqlAdapterOptions & ConnectionSource<Pool, PoolOptions>;
+
+/** `table` defaults to "baileys_session", the v1/v2 default. */
+export type MySQLLegacyOptions = SqlAdapterOptions & ConnectionSource<Pool, PoolOptions>;
 
 const mysqlDialect: SqlDialect = {
     name: "mysql",
@@ -94,16 +100,23 @@ const poolExecutor = (pool: Pool, owned: boolean): SqlExecutor => ({
     },
 });
 
+const createExecutor = (options: Partial<{ pool: Pool; connectionString: string; config: PoolOptions; }>) => {
+    const source = resolveConnection<Pool, PoolOptions>("mysql", options);
+    if (source.kind === "pool") {
+        return poolExecutor(source.pool, false);
+    }
+    if (source.kind === "connectionString") {
+        return poolExecutor(mysql2.createPool(source.value), true);
+    }
+    return poolExecutor(mysql2.createPool(source.value), true);
+};
+
 export const mysql = (options: MySQLAdapterOptions): StorageAdapter => {
     const table = validateIdentifier(options.table ?? DEFAULT_STORE_NAME, "table");
-    const source = resolveConnection<Pool, PoolOptions>("mysql", options);
-    let executor: SqlExecutor;
-    if (source.kind === "pool") {
-        executor = poolExecutor(source.pool, false);
-    } else if (source.kind === "connectionString") {
-        executor = poolExecutor(mysql2.createPool(source.value), true);
-    } else {
-        executor = poolExecutor(mysql2.createPool(source.value), true);
-    }
-    return createSqlAdapter(mysqlDialect, executor, { table });
+    return createSqlAdapter(mysqlDialect, createExecutor(options), { table });
+};
+
+export const mysqlLegacy = (options: MySQLLegacyOptions): LegacySource => {
+    const table = validateIdentifier(options.table ?? LEGACY_DEFAULT_STORE_NAME, "table");
+    return createSqlLegacySource(mysqlDialect, createExecutor(options), table);
 };

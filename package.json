@@ -67,6 +67,16 @@
         "default": "./dist/mongodb/index.cjs"
       }
     },
+    "./migrate": {
+      "import": {
+        "types": "./dist/migrate/index.d.mts",
+        "default": "./dist/migrate/index.mjs"
+      },
+      "require": {
+        "types": "./dist/migrate/index.d.cts",
+        "default": "./dist/migrate/index.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "sideEffects": false,
@@ -113,6 +123,7 @@
     "@types/node": "^22.20.8",
     "@types/pg": "^8.15.5",
     "baileys": "7.3.1",
+    "baileysauth-v2": "npm:baileysauth@2.0.0",
     "dprint": "^0.54.0",
     "eslint": "^9.32.0",
     "husky": "^9.1.7",

@@ -20,6 +20,9 @@ importers:
       baileys:
         specifier: 7.3.1
         version: 7.3.1(sharp@0.34.4)
+      baileysauth-v2:
+        specifier: npm:baileysauth@2.0.0
+        version: baileysauth@2.0.0(mongodb@8.0.0)(mysql2@3.27.0(@types/node@22.20.8))(pg@8.23.1)
       dprint:
         specifier: ^0.54.0
         version: 0.54.0
@@ -786,6 +789,14 @@ packages:
       sharp:
         optional: true
 
+  baileysauth@2.0.0:
+    resolution: {integrity: sha512-AmHmxqn096dYP+lEzkZPPD20EKDrYITDLyD6IvyhSCqyZl9BWWH4ZZ9iQA2AIQl9dmk6tuVPM7XdbDsoKiNCxw==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      mongodb: ^6.18.0
+      mysql2: ^3.14.3
+      pg: ^8.16.3
+
   balanced-match@1.0.2:
     resolution: {integrity: sha512-3oSeUO0TMV67hN1AmbXsK4yaqU7tjiHlbxRDZOpH0KW9+CeX4bRAaX0Anxt0tx2MrpRpWwQaPwIlISEJhYU5Pw==}
 
@@ -832,6 +843,9 @@ packages:
   cross-spawn@7.0.6:
     resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
     engines: {node: '>= 8'}
+
+  curve25519-js@0.0.4:
+    resolution: {integrity: sha512-axn2UMEnkhyDUPWOwVKBMVIzSQy2ejH2xRGy1wq81dqRwApXfIzfbE3hIX0ZRFBIihf/KDqK158DLwESu4AK1w==}
 
   debug@4.4.3:
     resolution: {integrity: sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==}
@@ -1053,6 +1067,9 @@ packages:
   levn@0.4.1:
     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
     engines: {node: '>= 0.8.0'}
+
+  libsignal@6.0.1:
+    resolution: {integrity: sha512-xnxA3ao6z8KPZXtlvWigCWMxq5HCU+TcR8yJqmpDfn3IjU0kgd/6PNhOf465DbyNaeNvxcoeytFlFpSjiwYW7w==}
 
   libsignal@7.0.1:
     resolution: {integrity: sha512-2IIW9BfGmvPvFU3nOisec2x4WU4HKkJzgceXQMGQ6OH3qBiv1vITOCTii0AAK6gEeFDrtTXPFLiNjSzdmaHB6w==}
@@ -2077,6 +2094,15 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
+  baileysauth@2.0.0(mongodb@8.0.0)(mysql2@3.27.0(@types/node@22.20.8))(pg@8.23.1):
+    dependencies:
+      libsignal: 6.0.1
+      long: 5.3.2
+      mongodb: 8.0.0
+      mysql2: 3.27.0(@types/node@22.20.8)
+      pg: 8.23.1
+      protobufjs: 7.6.6
+
   balanced-match@1.0.2: {}
 
   balanced-match@4.0.4: {}
@@ -2122,6 +2148,8 @@ snapshots:
       path-key: 3.1.1
       shebang-command: 2.0.0
       which: 2.0.2
+
+  curve25519-js@0.0.4: {}
 
   debug@4.4.3:
     dependencies:
@@ -2359,6 +2387,11 @@ snapshots:
     dependencies:
       prelude-ls: 1.2.1
       type-check: 0.4.0
+
+  libsignal@6.0.1:
+    dependencies:
+      curve25519-js: 0.0.4
+      protobufjs: 7.6.6
 
   libsignal@7.0.1:
     dependencies:
