@@ -1,6 +1,5 @@
 onlyBuiltDependencies:
   - baileys
-  - dprint
   - esbuild
   - protobufjs
   - sharp
